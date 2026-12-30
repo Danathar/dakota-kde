@@ -10,7 +10,8 @@ name: End-to-end screenshots
 # run, where the e2e-out artifact can be downloaded. It runs no code from the
 # PR. Inline images need a branch push (write access to contents): a follow-up.
 # See docs/e2e.md.
-# The ISO holds the image as main built it, not the image of the pull request.
+# On a pull request only the script tests run: the ISO would hold the image that
+# main built, not the pull request's. build.yml boots the pull request's image.
 # A copy of the template that is not set up yet has no image, so there the job
 # only runs the script tests.
 
@@ -80,7 +81,7 @@ jobs:
           [ "$ready" = true ] || echo "::notice::This copy of the template is not set up yet, so it has no image to install."
 
       - name: Build the live ISO
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.setup.outputs.ready == 'true' && github.event_name != 'pull_request'
         # Below the job's limit, so that a hung step is named and the logs upload.
         timeout-minutes: 40
         env:
@@ -101,7 +102,7 @@ jobs:
           df -h /
 
       - name: Install from the ISO, boot the disk, and take screenshots
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.setup.outputs.ready == 'true' && github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           iso=$(compgen -G '.build-iso/*.iso' | head -n1)
