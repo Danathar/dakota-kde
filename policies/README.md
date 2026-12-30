@@ -8,8 +8,9 @@ only lists checks that already exist and where each one is defined.
 
 The `protect main` ruleset (a GitHub repository setting, as read on
 2026-12-30) requires a pull request with 0 approving reviews and a status
-check named `Image gate`, and blocks deleting or force pushing `main`. On
-that date no workflow on `main` reports `Image gate`.
+check named `Image gate`, and blocks deleting or force pushing `main`. The
+ruleset only names that check: a workflow has to define a job called
+`Image gate` for it to be reported.
 
 These workflows run on every pull request. The ruleset does not require
 their checks by name.
@@ -19,7 +20,7 @@ their checks by name.
 | Lint of `.bst` files in `elements/custom` and `elements/oci` | `.github/workflows/pull-request.yml` |
 | Shellcheck of `scripts/` and `tests/`, and loading each desktop example | `.github/workflows/pull-request.yml` |
 | Security lint of the workflows (zizmor) | `.github/workflows/actions-security.yml` |
-| Script tests, and an install of the published image when the repository is set up | `.github/workflows/e2e.yml` |
+| Script tests | `.github/workflows/e2e.yml` |
 
 ## When the image is built
 
