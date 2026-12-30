@@ -78,8 +78,8 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 
 | What | When | Needs |
 | --- | --- | --- |
-| Your image rebuilds | every day, and on pushes to `main` that change more than Markdown | nothing |
-| **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret |
+| Your image rebuilds | every day, and on every push to `main` | nothing |
+| **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. To merge by itself, also **Allow auto-merge** and a rule on `main` that requires `Image gate` |
 | **Update bst-ci** opens a pull request for the newest CI | weekly | a `BOT_TOKEN` secret, because it changes workflow files |
 | Dependabot updates the other GitHub Actions | weekly | nothing |
 
@@ -115,7 +115,7 @@ to Bluefin itself belong in
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `build.yml` | pull requests, push to main (not for Markdown-only changes), daily, by hand | first run: setup; then build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
+| `build.yml` | pull requests, push to main, daily, by hand | first run: setup; then build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
 | `resume-build.yml` | after a failed build | run the failed jobs again, twice at most |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |

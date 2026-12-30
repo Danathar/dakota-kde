@@ -36,10 +36,10 @@ Pages site). `tests/e2e-comment.test.sh` tests it.
 
 `.github/workflows/e2e.yml` runs on pull requests and by hand. On a pull
 request, its `e2e` job only tests the scripts: an ISO would hold the image that
-`main` published, not one built from the pull request. The pull request's own
-image is installed and booted by `scripts/boot-test.py` in
-[`build.yml`](../.github/workflows/build.yml), which uploads screenshots and
-logs as the `boot-test` artifact.
+`main` published, not one built from the pull request. When the pull request
+can change the image, [`build.yml`](../.github/workflows/build.yml) builds it,
+installs it and boots it with `scripts/boot-test.py`, and uploads screenshots
+and logs as the `boot-test` artifact.
 
 Run by hand, `e2e` also builds a live ISO of
 `ghcr.io/<owner>/<image>:latest` with `just iso`, installs from it onto a
@@ -51,3 +51,4 @@ only runs the script tests.
 
 The second job, `post`, is for commenting the captured steps on a same-repo
 pull request. Pull requests capture no screenshots now, so it posts nothing.
+The workflow does not use `scripts/e2e-comment.sh` yet.
