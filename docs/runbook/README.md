@@ -8,7 +8,7 @@ account settings.
 
 | Workflow | When (UTC) |
 | --- | --- |
-| Build the image | daily 10:00, and on pushes to `main` that change more than `.md` files |
+| Build the image | daily 10:00, and on pushes to `main` that can change the image or its boot check |
 | nightly-compliance | daily 04:30 |
 | Update Dakota | Mondays 06:00 |
 | agent-audit | Mondays 07:00 |

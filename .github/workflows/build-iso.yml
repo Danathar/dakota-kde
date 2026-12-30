@@ -10,8 +10,9 @@ name: Build the live ISO
 # ghcr.io/<owner>/<repository>:latest. See docs/iso.md.
 
 on:
-  # build.yml runs on push to main, on a schedule and by hand, never on a
-  # pull request, so no fork's code reaches this workflow.
+  # build.yml also runs on pull requests, and a fork's branch can be called
+  # main too. The setup job below skips every run that came from a fork, so
+  # no fork's code reaches this workflow.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["Build the image"]
     types: [completed]
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name || github.repository }}-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -29,7 +30,7 @@ jobs:
   # build.yml's first run in a new copy of the template only sets it up and
   # pushes no image, so there is nothing to put on an ISO yet.
   setup:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     outputs:
       ready: ${{ steps.check.outputs.ready }}

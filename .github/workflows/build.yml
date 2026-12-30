@@ -26,7 +26,23 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    # Only what can change the image or its boot check. Keep this list equal to
+    # the one in the "changes" job below (tests/workflow-rules.test.sh compares
+    # them). The daily build picks up anything they miss.
+    paths:
+      - 'elements/**'
+      - 'files/**'
+      - 'patches/**'
+      - 'include/**'
+      - 'plugins/**'
+      - project.conf
+      - buildstream-ci.conf
+      - Justfile
+      - iso.justfile
+      - scripts/is-set-up.sh
+      - scripts/boot-test.py
+      - scripts/e2e-install.py
+      - .github/workflows/build.yml
   schedule:
     # Daily rebuild of the Dakota commit pinned in elements/dakota.bst. New
     # Dakota changes arrive only when the weekly update-dakota.yml pull request
@@ -114,7 +130,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only HEAD^1 HEAD)
             echo "$files"
-            grep -qE '^(elements|files|patches|include|plugins)/|^(project\.conf|buildstream-ci\.conf|Justfile)$|^scripts/(boot-test|e2e-install)\.py$|^\.github/workflows/build\.yml$' <<<"$files" || image=false
+            grep -qE '^(elements|files|patches|include|plugins)/|^(project\.conf|buildstream-ci\.conf|Justfile|iso\.justfile)$|^scripts/(is-set-up\.sh|boot-test\.py|e2e-install\.py)$|^\.github/workflows/build\.yml$' <<<"$files" || image=false
           fi
           echo "image=$image" | tee -a "$GITHUB_OUTPUT"
 
@@ -303,7 +319,9 @@ jobs:
           sudo chmod 666 /dev/kvm
           df -h /
           mkdir -p boot-disk
-          truncate -s 30G boot-disk/disk.raw
+          # Reserve the space: bootc install can corrupt metadata on a sparse
+          # disk (docs/desktops.md). This fails here if the runner lacks room.
+          fallocate -l 30G boot-disk/disk.raw
           sudo podman run --rm --privileged --pid=host --pull=never \
             -v /var/lib/containers:/var/lib/containers -v /dev:/dev \
             -v "$PWD/boot-disk:/data" --security-opt label=type:unconfined_t \

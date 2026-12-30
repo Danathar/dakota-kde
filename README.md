@@ -68,8 +68,8 @@ building on your own computer and for the workflows.
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
   display manager, show a greeter and get a network.
 - After a change reaches `main`, the image is built, linted, installed and booted
-  the same way, then pushed and signed. Changes to Markdown files alone do not
-  start that build.
+  the same way, then pushed and signed. A change that cannot affect the image
+  or its boot check does not start that build.
 
 What they do not prove:
 
