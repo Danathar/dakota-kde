@@ -46,5 +46,5 @@ These workflows run on pull requests:
 - `actions-security.yml`: runs zizmor on the workflows.
 - `e2e.yml`: runs the script tests listed in that file. The ISO install and
   boot run only when the workflow is started by hand.
-- `build-layered.yml`: when a pull request touches the paths it lists, such as
-  `elements/custom/` or `files/custom/`, builds the layered image.
+- `build-layered.yml`: switched off in the repository's Actions settings (as of
+  2026-12-30), so it does not run.
