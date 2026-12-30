@@ -411,6 +411,8 @@ and `kde.bst:tromso/ldconfig-paths.bst`):
     They hold the graphics card, so KWin cannot draw the greeter.
     `50-plasma.preset` disables them and `sddm.service.d/kmscon.conf` keeps
     them off SDDM's terminal.
+    gnome-build-meta's preset also disables `getty@.service`, so
+    `50-plasma.preset` enables it to keep a text login on the other terminals.
 13. **Clear Qt's files out of `/usr/lib/modules`.** Tromso's Qt installs its
     module descriptions (`*.json`) there, and `elements/oci/image-base.bst`
     fails when that directory holds anything. An integration command in

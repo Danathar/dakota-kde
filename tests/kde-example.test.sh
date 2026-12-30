@@ -96,6 +96,12 @@ has_text "$kcfg" "rm -f %{indep-libdir}/modules/*.json"
 # kmscon must not hold the display that SDDM and KWin need
 has_text "$kcfg" "sddm.service.d/kmscon.conf"
 has_text "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" "disable kmsconvt@.service"
+# A text login must remain on the other terminals, in the example and the image
+for preset in \
+    "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" \
+    "$root/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset"; do
+    has_text "$preset" "enable getty@.service"
+done
 
 # Must not duplicate Bluefin/Dakota-owned files or include Tromso debug/sshd/dracut/flatpak extras
 kcfg_code=$(grep -v '^[[:space:]]*#' "$kcfg")
