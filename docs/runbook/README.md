@@ -33,6 +33,9 @@ has failed. Runs for pull requests from forks are not retried.
 - **Bad image published.** On an affected computer, run
   `sudo bootc rollback`. Then revert the commit on `main` through a pull
   request so that the next build replaces the image.
+  If a Dakota update caused it, also disable **Update Dakota** in the Actions
+  tab until Dakota has a fix. Its pull requests merge themselves once
+  `Image gate` passes.
 - **End-to-end fails before installing.** It installs the image that `main`
   published. Check that **Build the image** has succeeded.
 - **Update bst-ci only warns.** It needs the `BOT_TOKEN` secret
