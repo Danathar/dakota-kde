@@ -8,6 +8,8 @@ kind: stack
 depends:
   # A file that this repository ships (files/custom/). Replace it with yours.
   - custom/files.bst
+  # KDE Plasma with the SDDM login screen.
+  - custom/desktop.bst
 
   # Examples. Uncomment a line to add the package.
   # - freedesktop-sdk.bst:components/nano.bst

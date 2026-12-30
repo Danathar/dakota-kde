@@ -30,6 +30,7 @@ config:
     - install -Dm644 etc/xdg/plasma-workspace/env/kde-settings.sh "%{install-root}%{sysconfdir}/xdg/plasma-workspace/env/kde-settings.sh"
     - install -Dm644 usr/lib/systemd/system-preset/50-plasma.preset "%{install-root}%{indep-libdir}/systemd/system-preset/50-plasma.preset"
     - install -Dm644 usr/share/kde-settings/kde-profile/default/xdg/kdeglobals "%{install-root}%{datadir}/kde-settings/kde-profile/default/xdg/kdeglobals"
+    - install -Dm644 usr/lib/systemd/system/sddm.service.d/kmscon.conf "%{install-root}%{indep-libdir}/systemd/system/sddm.service.d/kmscon.conf"
     - |
       install -d "%{install-root}%{indep-libdir}/systemd/system/graphical.target.wants"
       ln -sf sddm.service "%{install-root}%{indep-libdir}/systemd/system/display-manager.service"
@@ -42,9 +43,18 @@ config:
       ln -sf /dev/null "%{install-root}%{sysconfdir}/systemd/system/systemd-networkd.socket"
       ln -sf /dev/null "%{install-root}%{sysconfdir}/systemd/system/systemd-networkd-wait-online.service"
 
-# CAS artifacts drop xattrs; prepare-image.sh runs initial scripts under
-# fakecap during oci/image-base.bst so the capability lands in the OCI layer.
 public:
+  bst:
+    integration-commands:
+      # kde-buildstream builds Qt with INSTALL_ARCHDATADIR=lib, so Qt's module
+      # descriptions (Core.json, Gui.json, ...) land in the kernel's directory.
+      # Only Qt developer tools read them. oci/image-base.bst refuses a base
+      # with files there, and depmod takes their names for kernel versions.
+      - rm -f %{indep-libdir}/modules/*.json
+      - if [ -d %{indep-libdir}/modules ]; then rmdir --ignore-fail-on-non-empty %{indep-libdir}/modules; fi
+
+  # CAS artifacts drop xattrs; prepare-image.sh runs initial scripts under
+  # fakecap during oci/image-base.bst so the capability lands in the OCI layer.
   initial-script:
     script: |
       #!/bin/bash

@@ -406,6 +406,15 @@ and `kde.bst:tromso/ldconfig-paths.bst`):
     `fakecap` in `elements/oci/image-base.bst`). Confirm during build/export
     that `just export` preserves or restores `security.capability` on
     `kwin_wayland`.
+12. **Keep kmscon off the display.** Bluefin's base enables kmscon consoles
+    (`kmsconvt@.service`), and gnome-build-meta only orders them against GDM.
+    They hold the graphics card, so KWin cannot draw the greeter.
+    `50-plasma.preset` disables them and `sddm.service.d/kmscon.conf` keeps
+    them off SDDM's terminal.
+13. **Clear Qt's files out of `/usr/lib/modules`.** Tromso's Qt installs its
+    module descriptions (`*.json`) there, and `elements/oci/image-base.bst`
+    fails when that directory holds anything. An integration command in
+    `custom/kde-config.bst` removes them. Only Qt developer tools read them.
 
 Plasma also needs `/home` to be writable although the root filesystem is
 read-only. Bluefin (`dakota.bst:bluefin/bindmounts.bst`) already bind-mounts

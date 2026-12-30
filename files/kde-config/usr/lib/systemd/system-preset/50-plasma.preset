@@ -1,0 +1,5 @@
+enable graphical.target
+enable sddm.service
+# kmscon's consoles hold the graphics card, and then KWin cannot draw the login
+# screen or the desktop. The other virtual terminals use getty instead.
+disable kmsconvt@.service

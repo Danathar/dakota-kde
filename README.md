@@ -12,10 +12,10 @@
 instead of GNOME, built with [BuildStream](https://buildstream.build/), with
 KDE set up the way [Aurora](https://getaurora.dev/) does it.
 
-That is the goal, and it is not reached yet. **The image still has the GNOME
-desktop.** The switch to KDE Plasma
-([#5](https://github.com/Danathar/dakota-kde/issues/5)) and the Aurora-style
-setup ([#8](https://github.com/Danathar/dakota-kde/issues/8)) are not
+That is the goal, and it is not reached yet. The image has a plain KDE Plasma
+desktop with the SDDM login screen in place of GNOME. The Aurora-style setup
+([#8](https://github.com/Danathar/dakota-kde/issues/8)) and an installer for
+the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
 finished.
 
 > [!WARNING]
@@ -66,7 +66,8 @@ building on your own computer and for the workflows.
 - On a pull request that can change the image, the proposed image is built,
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
-  display manager, show a greeter and get a network.
+  display manager, show a greeter and get a network. The login screen must be
+  SDDM, GNOME Shell must be absent, and a Plasma session must keep running.
 - After a change reaches `main`, the image is built, linted, installed and booted
   the same way, then pushed and signed. Changes to Markdown files alone do not
   start that build.
@@ -76,7 +77,8 @@ What they do not prove:
 - That the installer ISO can install the image from a pull request. On a pull
   request the end-to-end workflow runs only the script tests.
 - That updating an installed system works.
-- Anything about a KDE desktop, because there is none yet.
+- That each KDE program and setting works. The boot test only checks that a
+  Plasma session starts and stays up.
 
 ## About this project
 
