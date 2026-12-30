@@ -9,7 +9,7 @@ Where to look today. There is no combined dashboard or generated report.
 | Pull request checks | the pull request's **Checks** tab: `Image gate` (required: image build and boot test), lint, build estimate, shellcheck, examples, zizmor |
 | Install and boot screenshots, serial logs | the artifacts of a run that installed and booted an image, such as `boot-test` from **Build the image** or `e2e-out` from **End-to-end screenshots**, kept 14 days |
 | Build logs | the `build-logs` artifact of a **Build the image** run, kept 7 days |
-| DDI build and boot | **Actions → Build and boot the DDI example** (run by hand) |
+| DDI build and boot | none for now: **Build and boot the DDI example** is switched off in the Actions settings (as of 2026-12-30) |
 | Open bugs | the repository's **Issues** tab |
 
 Test coverage is not measured.

@@ -15,11 +15,12 @@ what each one does. Read them with the **Checks** tab.
   `scripts/` and `tests/`, and `bst show` of the desktop examples.
 - **End-to-end screenshots**: only the script tests run on a pull request.
 - **actions-security**: zizmor on the workflows.
-- **Build the layered image**: only when the layer or its files change.
+- **Build the layered image**: switched off in the repository's Actions settings
+  (as of 2026-12-30), so it does not run.
 
 A green `Image gate` does not always mean an image was built. In the **Build
 the image** run, check whether the `build_final` job ran or was skipped. The
-DDI workflow runs only by hand.
+DDI workflow (**Build and boot the DDI example**) is also switched off.
 
 ## Reading the change
 
