@@ -33,8 +33,7 @@ There is no single command that runs them all, and no coverage measurement.
 ## Submit a change
 
 Open a pull request against `main`. The `protect main` ruleset requires a
-pull request and a status check named `Image gate`. No workflow on `main`
-reports that check yet.
+pull request and a status check named `Image gate`.
 
 These workflows run on pull requests:
 
