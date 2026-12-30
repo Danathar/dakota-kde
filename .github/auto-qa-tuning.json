@@ -1,0 +1,5 @@
+{
+  "note": "Nothing reads this file. The repository has no automated QA tuner: no check or threshold is adjusted from past results. Change the checks by editing the workflows and the tests in tests/.",
+  "tuner": null,
+  "settings": {}
+}

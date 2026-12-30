@@ -21,6 +21,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write # start the build on the update branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,3 +62,8 @@ jobs:
               echo "::error::Couldn't open the pull request. In Settings, Actions, General, tick \"Allow GitHub Actions to create and approve pull requests\" and save, or add a BOT_TOKEN secret. The update is on the auto/update-dakota branch."
               exit 1
             }
+          # A pull request opened with GITHUB_TOKEN starts no workflows, but a
+          # dispatch does. Its "Image gate" lands on the same commit, and the
+          # pull request merges itself once that image has built and booted.
+          gh workflow run build.yml --ref auto/update-dakota
+          gh pr merge auto/update-dakota --auto --squash
