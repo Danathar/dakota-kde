@@ -1,0 +1,16 @@
+# Record of how changes are assessed for risk in this repository.
+# Nothing reads this file and it enforces nothing.
+# Details: docs/risk-tiers.md
+
+risk_tiers: none
+automated_risk_scoring: none
+pr_size_check: none
+policy_engine: none
+
+# "protect main" ruleset, as of 2026-12-30. Same for every change.
+main:
+  pull_request_required: true
+  required_approving_reviews: 0
+  code_owner_review_required: false
+  required_status_checks:
+    - Image gate # reported by .github/workflows/build.yml
