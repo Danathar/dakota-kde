@@ -26,11 +26,15 @@ the ruleset requires none of them.
 | --- | --- |
 | Any pull request | `Check a pull request`, `actions-security`, `End-to-end screenshots` (script tests only), `Build the image` (reports `Image gate`) |
 | Pull request touching `elements/`, `files/`, `patches/`, `include/`, `plugins/`, `project.conf`, `buildstream-ci.conf`, `Justfile`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `build.yml` | `Build the image` also builds the image and boots it (no push) |
-| Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | also `Build the layered image` (no push) |
+| Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | nothing extra: `Build the layered image` is switched off |
 | Push to `main` touching anything other than `.md` files | `Build the image`, which publishes the image |
-| Push to `main` touching the layered paths above | `Build the layered image`, which publishes `:layered` |
+| Push to `main` touching the layered paths above | nothing from `Build the layered image`, which is switched off, so `:layered` is not published |
 
 `End-to-end screenshots` installs the published image only when started by
 hand. On a pull request it runs the script tests.
+
+`Build the layered image` is disabled in the repository's Actions settings
+(as of 2026-12-30). If it is enabled again, it builds on those pull requests
+without pushing, and publishes `:layered` on those pushes to `main`.
 
 Computers that follow the image update from what `main` publishes.
