@@ -1,0 +1,3 @@
+# Repository owner. The "protect main" ruleset does not require code owner
+# review, so this file adds no merge requirement.
+* @Danathar
