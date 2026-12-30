@@ -9,16 +9,17 @@ the list comes from the workflows, the README and the
 The files in `.github/workflows/` say which checks run on a pull request and
 what each one does. Read them with the **Checks** tab.
 
+- **Build the image**: `Image gate` is the one required check. It passes when
+  the image built and booted, or when the change cannot affect the image.
 - **Check a pull request**: `.bst` lint, build estimate, shellcheck of
   `scripts/` and `tests/`, and `bst show` of the desktop examples.
-- **End-to-end screenshots**: script tests. Where it also installs an image,
-  that is the image `main` published, not the pull request's.
+- **End-to-end screenshots**: only the script tests run on a pull request.
 - **actions-security**: zizmor on the workflows.
 - **Build the layered image**: only when the layer or its files change.
 
-Before relying on green checks, confirm that one of them built the image with
-the change: look for a **Build the image** run on the pull request and see
-which of its jobs ran. The DDI workflow runs only by hand.
+A green `Image gate` does not always mean an image was built. In the **Build
+the image** run, check whether the `build_final` job ran or was skipped. The
+DDI workflow runs only by hand.
 
 ## Reading the change
 

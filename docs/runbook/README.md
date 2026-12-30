@@ -22,6 +22,10 @@ account settings.
 4. Re-run the failed jobs if the cause was outside the repository (a download
    or registry error). Otherwise open an issue with a link to the run.
 
+**Build the image** retries by itself: **Resume a build** re-runs its failed
+jobs up to twice, so a run has up to three attempts. Act once the third attempt
+has failed. Runs for pull requests from forks are not retried.
+
 ## Specific cases
 
 - **Bad image published.** On an affected computer, run
