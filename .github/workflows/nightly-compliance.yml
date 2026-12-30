@@ -1,0 +1,62 @@
+name: nightly-compliance
+
+# Nightly: audit the workflows with zizmor, so that a newly published
+# advisory shows up without waiting for a pull request, and check that the
+# pins which must agree still do. It changes nothing.
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  compliance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every action and reusable workflow is pinned by commit
+        run: |
+          set -euo pipefail
+          if grep -rnE '^[[:space:]]*(- )?uses:' .github/workflows \
+            | grep -vE 'uses:[[:space:]]+(\./|[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$))'; then
+            echo "::error::Pin the lines above by a full commit SHA."
+            exit 1
+          fi
+
+      - name: One BuildStream container and one bst-ci commit
+        run: |
+          set -euo pipefail
+          images=$(grep -rhoE 'bst2@sha256:[0-9a-f]{64}' Justfile .github/workflows | sort -u)
+          echo "$images"
+          if [ "$(wc -l <<<"$images")" -ne 1 ]; then
+            echo "::error::Justfile and the workflows name different bst2 images."
+            exit 1
+          fi
+          commits=$({
+            sed -n 's/^bst_ci_commit := "\([0-9a-f]\{40\}\)"$/\1/p' Justfile
+            grep -rhoE 'tuna-os/bst-ci/\.github/workflows/[a-z-]+\.yml@[0-9a-f]{40}' .github/workflows \
+              | sed 's/.*@//'
+          } | sort -u)
+          echo "$commits"
+          if [ "$(wc -l <<<"$commits")" -ne 1 ]; then
+            echo "::error::Justfile and the workflows pin different bst-ci commits."
+            exit 1
+          fi
+
+      - name: Audit the workflows
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: v1.32.0
+          advanced-security: false
+          annotations: true
