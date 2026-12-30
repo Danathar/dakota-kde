@@ -1,8 +1,8 @@
 # Contributing
 
 This repository builds a bootc image from Bluefin (Dakota) with BuildStream.
-It started as a copy of an image template, so parts of `README.md` and
-`docs/` still describe the template.
+It started as a copy of an image template, so parts of `docs/` still describe
+the template.
 
 ## Build
 
