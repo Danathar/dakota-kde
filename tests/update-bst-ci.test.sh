@@ -92,4 +92,34 @@ cp "$tmp/r/Justfile" "$tmp/before-Justfile"
 expect_exit 1 run_update
 unchanged
 
+# bst-ci comes in by commit only, and so must everything else from outside.
+# Renovate reads a preset in another repository live, so its owner could change
+# how updates are merged here. Allow the presets that Renovate itself ships.
+outside_presets() {
+  python3 -c '
+import json, re, sys
+
+def presets(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "extends":
+                yield from [value] if isinstance(value, str) else value
+            else:
+                yield from presets(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from presets(item)
+
+builtin = re.compile(r"(config|default|group|schedule|security)?:[A-Za-z0-9]+(\([^()]*\))?")
+print("\n".join(p for p in presets(json.load(open(sys.argv[1]))) if not builtin.fullmatch(p)))
+' "$1"
+}
+found=$(outside_presets "$root/renovate.json")
+[ -z "$found" ] || fail "renovate.json takes settings from outside: $found"
+for preset in 'local>acme/.github' 'github>acme/renovate-config' 'github>acme/presets:base' \
+  'acme/renovate-config' 'https://example.invalid/preset.json' 'acme'; do
+  printf '{"packageRules": [{"extends": ["config:recommended", "%s"]}]}\n' "$preset" >"$tmp/renovate.json"
+  [ "$(outside_presets "$tmp/renovate.json")" = "$preset" ] || fail "outside preset not found: $preset"
+done
+
 echo ok
