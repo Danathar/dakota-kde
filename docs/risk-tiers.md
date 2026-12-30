@@ -12,8 +12,9 @@ The `protect main` ruleset, as of 2026-12-30, applies to every change:
   review is not required.
 - New commits dismiss earlier approvals.
 - GitHub's "require extra approval for unattributed changes" setting is on.
-- The `Image gate` status check is required. No workflow on `main` reports
-  it yet.
+- The `Image gate` status check is required. `Build the image` reports it:
+  it passes when the pull request's image was built and booted, or when the
+  pull request cannot change the image.
 - Deleting `main` and force pushing to it are blocked.
 
 ## What differs by path
@@ -23,12 +24,13 @@ the ruleset requires none of them.
 
 | Change | What runs |
 | --- | --- |
-| Any pull request | `Check a pull request`, `actions-security`, `End-to-end screenshots` |
+| Any pull request | `Check a pull request`, `actions-security`, `End-to-end screenshots` (script tests only), `Build the image` (reports `Image gate`) |
+| Pull request touching `elements/`, `files/`, `patches/`, `include/`, `plugins/`, `project.conf`, `buildstream-ci.conf`, `Justfile`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `build.yml` | `Build the image` also builds the image and boots it (no push) |
 | Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | also `Build the layered image` (no push) |
 | Push to `main` touching anything other than `.md` files | `Build the image`, which publishes the image |
 | Push to `main` touching the layered paths above | `Build the layered image`, which publishes `:layered` |
 
-`End-to-end screenshots` tests the published image, not the pull request's
-([e2e.md](e2e.md)).
+`End-to-end screenshots` installs the published image only when started by
+hand. On a pull request it runs the script tests.
 
 Computers that follow the image update from what `main` publishes.

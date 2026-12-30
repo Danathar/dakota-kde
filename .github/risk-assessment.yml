@@ -13,4 +13,4 @@ main:
   required_approving_reviews: 0
   code_owner_review_required: false
   required_status_checks:
-    - Image gate # no workflow on main reports it yet
+    - Image gate # reported by .github/workflows/build.yml
