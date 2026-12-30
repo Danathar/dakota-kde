@@ -1,8 +1,11 @@
 # Risk tiers
 
 This repository has **no risk tiers**. No label, check or workflow sorts a
-change by risk or size, and no change has its own merge requirement. This
-page records what applies today and enforces nothing.
+change by risk or size, and the GitHub ruleset gives no change its own merge
+requirement. The Hive automation that handles pull requests here does treat
+one path differently: it leaves a change to `.github/CODEOWNERS` for a person
+to merge, and labels it `needs-owner-merge`. This page records what applies
+today and enforces nothing.
 
 ## Rules for `main`
 
@@ -25,8 +28,8 @@ the ruleset requires none of them.
 | Change | What runs |
 | --- | --- |
 | Any pull request | `Check a pull request`, `actions-security`, `End-to-end screenshots` (script tests only), `Build the image` (reports `Image gate`) |
-| Pull request touching `elements/`, `files/`, `patches/`, `include/`, `plugins/`, `project.conf`, `buildstream-ci.conf`, `Justfile`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `build.yml` | `Build the image` also builds the image and boots it (no push) |
-| Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | nothing extra: `Build the layered image` is switched off |
+| Pull request touching `elements/`, `files/`, `patches/`, `include/`, `plugins/`, `project.conf`, `buildstream-ci.conf`, `Justfile`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `build.yml` | `Build the image` also builds the image and boots it. The image is not published, but a pull request from a branch in this repository can still write build caches to GHCR |
+| Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | nothing from `Build the layered image`, which is switched off. Paths under `elements/` and `files/` still get the image build in the row above |
 | Push to `main` touching anything other than `.md` files | `Build the image`, which publishes the image |
 | Push to `main` touching the layered paths above | nothing from `Build the layered image`, which is switched off, so `:layered` is not published |
 

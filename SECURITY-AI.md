@@ -15,6 +15,9 @@ required, with 0 approving reviews, and the `Image gate` status check is
 required. No rule requires a person to review an AI change before it merges.
 See [docs/risk-tiers.md](docs/risk-tiers.md).
 
+A weekly workflow, `agent-audit`, lists recently merged pull requests so they
+can be reviewed afterwards. It enforces nothing.
+
 ## Secrets
 
 Never commit the private signing key `cosign.key`
