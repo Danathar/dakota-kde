@@ -22,3 +22,9 @@ config:
     # Your os-release and image-info.json in place of Bluefin's. Only the
     # elements that stage it rebuild: the stacks and the image assembly.
     oci/os-release.bst: custom/os-release.bst
+
+    # KDE Plasma in place of GNOME (docs/desktops.md)
+    gnome-build-meta.bst:core/meta-gnome-core-shell.bst: custom/no-gnome-shell.bst
+    core/meta-gnome-core-apps.bst: custom/nothing.bst
+    bluefin/gnome-shell-extensions.bst: custom/nothing.bst
+    bluefin/nautilus-python.bst: custom/nothing.bst
