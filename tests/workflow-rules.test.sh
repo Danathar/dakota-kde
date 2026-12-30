@@ -68,13 +68,13 @@ for event in push schedule workflow_dispatch; do
 done
 
 # Every job that reads or writes the caches takes that name.
-grep -qF 'image_name: ${{ needs.changes.outputs.cache }}' "$build" \
+grep -qF "image_name: \${{ needs.changes.outputs.cache }}" "$build" \
     || fail "the multirunner jobs do not use the named build caches"
-grep -qF 'element_cache.py ref "$GITHUB_REPOSITORY" "$CACHE_NAME"' "$build" \
+grep -qF "element_cache.py ref \"\$GITHUB_REPOSITORY\" \"\$CACHE_NAME\"" "$build" \
     || fail "build_final does not pull the named element cache"
-grep -qF 'base="ghcr.io/${repo}/cache-${CACHE_NAME}"' "$build" \
+grep -qF "base=\"ghcr.io/\${repo}/cache-\${CACHE_NAME}\"" "$build" \
     || fail "build_final does not restore the named build caches"
-[ "$(grep -cF 'CACHE_NAME: ${{ needs.changes.outputs.cache }}' "$build")" = 2 ] \
+[ "$(grep -cF "CACHE_NAME: \${{ needs.changes.outputs.cache }}" "$build")" = 2 ] \
     || fail "build_final's cache steps do not get the cache name"
 
 grep -qE '^ +fallocate -l [0-9]+G boot-disk/disk\.raw$' "$build" \
