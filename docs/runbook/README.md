@@ -31,8 +31,11 @@ has failed. Runs for pull requests from forks are not retried.
 ## Specific cases
 
 - **Bad image published.** On an affected computer, run
-  `sudo bootc rollback`. Then revert the commit on `main` through a pull
-  request so that the next build replaces the image.
+  `sudo bootc rollback` and then `sudo systemctl reboot`. After the reboot,
+  run `sudo systemctl disable --now uupd.timer`, or the automatic update can
+  install the bad image again. Revert the commit on `main` through a pull
+  request so that the next build replaces the image. Once that image is
+  published, run `sudo systemctl enable --now uupd.timer` on the computer.
   If a Dakota update caused it, also disable **Update Dakota** in the Actions
   tab until Dakota has a fix. Its pull requests merge themselves once
   `Image gate` passes.

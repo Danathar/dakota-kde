@@ -1,7 +1,9 @@
 # Task traceability
 
 How to follow a task from request to result, using what GitHub records. There
-is no separate task database or log file.
+is no separate task database. The closest thing to a log is the weekly list of
+pull requests merged in the last 30 days, with author, merger, branch and
+commit: **Actions → agent-audit**, artifact `agent-audit`, kept 90 days.
 
 1. **Request:** an issue describes the task.
 2. **Change:** a pull request says `Closes #N` for that issue.

@@ -1,7 +1,7 @@
 # Review rubric
 
-What to check on a pull request. This repository has no contributing guide, so
-the list comes from the workflows, the README and the
+What to check on a pull request. The list comes from the
+[contributing guide](../CONTRIBUTING.md), the workflows, the README and the
 [reference](reference.md).
 
 ## CI
