@@ -1,0 +1,50 @@
+name: agent-audit
+
+# Weekly: record the pull requests merged in the last 30 days, with who
+# opened and who merged each one, so that changes made by AI agents or
+# bots can be reviewed afterwards. GitHub cannot tell whether a person or
+# an agent used an account, so the report lists every merged pull request.
+# It is a record only: it enforces nothing and does not see direct pushes.
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: List merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d '30 days ago' +%F)
+          printf 'number\tmerged_at\tauthor\tmerged_by\tbranch\tcommit\ttitle\n' > agent-audit.tsv
+          gh pr list --state merged --search "merged:>=${since}" --limit 1000 \
+            --json number,mergedAt,author,mergedBy,headRefName,mergeCommit,title \
+            --jq '.[] | [.number, .mergedAt, (.author.login // "unknown"), (.mergedBy.login // "unknown"), .headRefName, (.mergeCommit.oid // "unknown"), .title] | @tsv' \
+            >> agent-audit.tsv
+          {
+            echo "### Pull requests merged since ${since}"
+            echo
+            sed 's/^/    /' agent-audit.tsv
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-audit
+          path: agent-audit.tsv
+          retention-days: 90
