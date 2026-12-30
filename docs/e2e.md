@@ -26,7 +26,7 @@ OVMF automatically. `e2e-screenshots.sh` does neither: to use KVM, set
 `tests/e2e-install.test.sh` and `tests/e2e-screenshots.test.sh` to test the
 scripts themselves (both use a fake QEMU).
 
-## In a pull request
+## In GitHub Actions
 
 `scripts/e2e-comment.sh OUTDIR BASE_URL` writes the comment body: one image
 per screenshot, under a hidden `<!-- e2e-screenshots -->` marker so the job
@@ -34,24 +34,21 @@ can find and update its comment. `BASE_URL` is wherever the job published the
 PNGs (a PNG in an artifact has no public URL; use a branch, a release or a
 Pages site). `tests/e2e-comment.test.sh` tests it.
 
-`.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
-with a read-only token and no secrets: it builds a live ISO of
+`.github/workflows/e2e.yml` runs on pull requests and by hand. On a pull
+request, its `e2e` job only tests the scripts: an ISO would hold the image that
+`main` published, not one built from the pull request. When the pull request
+can change the image, [`build.yml`](../.github/workflows/build.yml) builds it,
+installs it and boots it with `scripts/boot-test.py`, and uploads screenshots
+and logs as the `boot-test` artifact.
+
+Run by hand, `e2e` also builds a live ISO of
 `ghcr.io/<owner>/<image>:latest` with `just iso`, installs from it onto a
 virtual disk and boots the installed disk with `scripts/e2e-install.py`,
 uploads `e2e-out/` as the `e2e-out` artifact, and lists the files in the job
-summary.
+summary. It has a read-only token and no secrets. It fails until `build.yml`
+has published an image. In a copy of the template that is not set up yet, it
+only runs the script tests.
 
-`post` runs after it, only for same-repo pull requests (fork PRs get the
-artifact only). It has only `pull-requests: write`, runs no code from the PR
-(it has no checkout), and lists only `step-NN*.png` names from
-the artifact. It posts, or updates, a comment starting with the
-`<!-- e2e-screenshots -->` marker that lists the captured steps and links to
-the run, where the `e2e-out` artifact can be downloaded.
-
-Follow-up: inline images. They need the PNGs published to a branch, which
-needs `contents: write`, so `scripts/e2e-comment.sh` is not used by the
-workflow yet.
-
-The ISO holds the image that `main` published, not one built from the pull
-request. The job fails until `build.yml` has published an image. In a copy of
-the template that is not set up yet, it only runs the script tests.
+The second job, `post`, is for commenting the captured steps on a same-repo
+pull request. Pull requests capture no screenshots now, so it posts nothing.
+The workflow does not use `scripts/e2e-comment.sh` yet.
