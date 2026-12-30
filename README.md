@@ -27,8 +27,7 @@ finished.
 
 The image is published as `ghcr.io/danathar/dakota-kde:latest` by the
 [Build the image](https://github.com/Danathar/dakota-kde/actions/workflows/build.yml)
-workflow. The first publish has not finished yet, so until it has, the commands
-below will not find an image.
+workflow.
 
 On a computer that runs Bluefin, Aurora, Bazzite or another bootc system:
 
@@ -64,16 +63,18 @@ building on your own computer and for the workflows.
 - The workflow files pass a security lint.
 - On a pull request, the BuildStream files are linted, the scripts are checked
   with ShellCheck, the desktop examples still load, and the build is estimated.
-- After a change reaches `main`, the image is built, checked with
-  `bootc container lint`, pushed and signed. Changes to Markdown files alone do
-  not start a build.
+- On a pull request that can change the image, the proposed image is built,
+  checked with `bootc container lint`, installed to a virtual disk and booted in
+  QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
+  display manager, show a greeter and get a network.
+- After a change reaches `main`, the image is built, linted, installed and booted
+  the same way, then pushed and signed. Changes to Markdown files alone do not
+  start that build.
 
 What they do not prove:
 
-- That the image from a pull request builds, installs or boots. The end-to-end
-  check on a pull request uses the already published image, not the proposed
-  one. A check that builds and boots the proposed image is in
-  [#4](https://github.com/Danathar/dakota-kde/pull/4).
+- That the installer ISO can install the image from a pull request. On a pull
+  request the end-to-end workflow runs only the script tests.
 - That updating an installed system works.
 - Anything about a KDE desktop, because there is none yet.
 
@@ -91,8 +92,8 @@ What they do not prove:
 
 The ruleset on `main` accepts changes only through a pull request, and requires
 a check named `Image gate` to pass. It does not require an approving review.
-The workflow that provides that check is being added in
-[#4](https://github.com/Danathar/dakota-kde/pull/4).
+`Image gate` passes when the proposed image built and booted, or when the change
+cannot affect the image.
 
 Learn more: [Hive](https://github.com/hivecommons/hive) ·
 [Hive Hub](https://hive.kubestellar.io) ·
