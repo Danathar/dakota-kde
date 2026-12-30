@@ -1,6 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "local>tuna-os/.github"
+    "config:recommended",
+    "schedule:weekly",
+    "group:allNonMajor"
+  ],
+  "packageRules": [
+    {
+      "description": "Wait a week before proposing a new release of a GitHub Action, so that a compromised one has time to be found and pulled. Same as the cooldown in .github/dependabot.yml.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "7 days"
+    }
   ]
 }
