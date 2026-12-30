@@ -78,7 +78,7 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 
 | What | When | Needs |
 | --- | --- | --- |
-| Your image rebuilds | every day, and on every push to `main` | nothing |
+| Your image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
 | **Update Dakota** opens a pull request for the newest Bluefin | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret |
 | **Update bst-ci** opens a pull request for the newest CI | weekly | a `BOT_TOKEN` secret, because it changes workflow files |
 | Dependabot updates the other GitHub Actions | weekly | nothing |
