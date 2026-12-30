@@ -9,11 +9,13 @@ only lists checks that already exist and where each one is defined.
 The `protect main` ruleset (a GitHub repository setting, as read on
 2026-12-30) requires a pull request with 0 approving reviews and a status
 check named `Image gate`, and blocks deleting or force pushing `main`. The
-ruleset only names that check: a workflow has to define a job called
-`Image gate` for it to be reported.
+`Image gate` job is defined in `.github/workflows/build.yml`. On a pull
+request that can change the image, it passes only if the image built,
+installed to a virtual disk and booted (`scripts/boot-test.py`). On other
+pull requests it passes without a build.
 
-These workflows run on every pull request. The ruleset does not require
-their checks by name.
+The workflows below also run on every pull request. The ruleset does not
+require their checks by name.
 
 | Check | Defined in |
 | --- | --- |
