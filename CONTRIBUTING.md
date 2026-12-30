@@ -37,8 +37,14 @@ pull request and a status check named `Image gate`.
 
 These workflows run on pull requests:
 
+- `build.yml`: reports `Image gate`. When a pull request touches `elements/`,
+  `files/`, `project.conf`, the `Justfile` or another path listed in its
+  `changes` job, it builds the image, installs it to a virtual disk and boots
+  it. Otherwise the gate passes without a build.
 - `pull-request.yml`: lints the `.bst` files, comments with a build estimate,
   runs shellcheck on `scripts/` and `tests/`, and loads each desktop example.
 - `actions-security.yml`: runs zizmor on the workflows.
-- `e2e.yml`: runs the script tests listed in that file, then installs and
-  boots an ISO of the image published from `main` (not of your change).
+- `e2e.yml`: runs the script tests listed in that file. The ISO install and
+  boot run only when the workflow is started by hand.
+- `build-layered.yml`: when a pull request touches the paths it lists, such as
+  `elements/custom/` or `files/custom/`, builds the layered image.
