@@ -1,0 +1,5 @@
+{
+  "note": "Nothing reads this file and it gates nothing. The repository does not measure code coverage, so it sets no threshold. The script tests in tests/ are run by the workflows e2e.yml (on pull requests and by hand) and mkosi-ddi.yml (by hand only).",
+  "measured": false,
+  "thresholds": {}
+}
