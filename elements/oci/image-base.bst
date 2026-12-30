@@ -31,12 +31,12 @@ variables:
   # Your image. image-repo is the GHCR repository that `bootc upgrade`
   # follows: ghcr.io/<image-owner>/<image-repo>. scripts/setup.sh sets
   # these from your repository name.
-  image-owner: my-org
-  image-repo: my-image
-  image-title: My Image
+  image-owner: danathar
+  image-repo: dakota-kde
+  image-title: Dakota Kde
   image-description: A custom bootc image built on Bluefin (Dakota)
-  image-vendor: my-org
-  image-url: https://github.com/my-org/my-image
+  image-vendor: danathar
+  image-url: https://github.com/danathar/dakota-kde
   ownership-variant: default
 
 config:
