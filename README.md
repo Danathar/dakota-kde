@@ -96,7 +96,7 @@ The workflow that provides that check is being added in
 
 Learn more: [Hive](https://github.com/hivecommons/hive) ·
 [Hive Hub](https://hive.kubestellar.io) ·
-[ACMM levels](https://github.com/hivecommons/hive#acmm-levels) ·
+[ACMM levels](https://github.com/hivecommons/hive/blob/v4/README.md#acmm-levels) ·
 [full ACMM policy matrix](https://github.com/hivecommons/hive/blob/v4/src/docs/acmm-policy-matrix.md)
 
 ## Credits
