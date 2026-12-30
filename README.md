@@ -1,85 +1,134 @@
-# BuildStream image template
+[![Build the image](https://github.com/Danathar/dakota-kde/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Danathar/dakota-kde/actions/workflows/build.yml)
+[![Lint workflows](https://github.com/Danathar/dakota-kde/actions/workflows/actions-security.yml/badge.svg?branch=main)](https://github.com/Danathar/dakota-kde/actions/workflows/actions-security.yml)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1f6feb)](https://deepwiki.com/Danathar/dakota-kde)
+[![Maintenance assisted by Hivecommons Hive](https://img.shields.io/badge/maintenance%20assisted%20by-Hivecommons%20Hive-1f6feb)](https://github.com/hivecommons/hive)
+[![ACMM L6 Autonomous](https://img.shields.io/badge/ACMM-L6%20Autonomous-2da44e)](#maintained-with-hive-acmm-l6)
+[![AI assisted](https://img.shields.io/badge/AI-assisted-d29922)](#about-this-project)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-Make your own Linux image based on
-[Bluefin (Dakota)](https://github.com/projectbluefin/dakota). GitHub builds
-it for free, and your computers update from it automatically.
+# Dakota KDE
 
-You only keep your own changes here. The rest of Bluefin downloads from its
-public cache, so nothing big gets compiled.
+[Bluefin Dakota](https://github.com/projectbluefin/dakota) with KDE Plasma
+instead of GNOME, built with [BuildStream](https://buildstream.build/), with
+KDE set up the way [Aurora](https://getaurora.dev/) does it.
 
-## Quick start
+That is the goal, and it is not reached yet. **The image still has the GNOME
+desktop.** The switch to KDE Plasma
+([#5](https://github.com/Danathar/dakota-kde/issues/5)) and the Aurora-style
+setup ([#8](https://github.com/Danathar/dakota-kde/issues/8)) are not
+finished.
 
-1. **Make your copy.** Click **Use this template → Create a new
-   repository**. The repository's name becomes your image's name, so use
-   something short and lowercase, like `my-os`.
+> [!WARNING]
+> **This is an experiment.** It tests how far a hive of AI agents can build and
+> maintain an operating system image with very little human input. It may
+> break. Try it in a virtual machine or on a computer you can wipe.
 
-2. **Wait for the build.** Open the **Actions** tab. The first run fills in
-   your names and starts the real build, which usually takes under two
-   hours. Your image is ready when **Build the image** has a green check.
+## Switch to the image
 
-3. **Switch a computer to it.** On a computer that runs Bluefin, Aurora,
-   Bazzite or another bootc system:
+The image is published as `ghcr.io/danathar/dakota-kde:latest` by the
+[Build the image](https://github.com/Danathar/dakota-kde/actions/workflows/build.yml)
+workflow. The first publish has not finished yet, so until it has, the commands
+below will not find an image.
 
-   ```sh
-   sudo bootc switch ghcr.io/danathar/dakota-kde:latest
-   sudo systemctl reboot
-   ```
+On a computer that runs Bluefin, Aurora, Bazzite or another bootc system:
 
-   It now updates itself from every new build, and `sudo bootc rollback`
-   takes you back. For a new computer, use the [installer ISO](docs/iso.md).
+```sh
+sudo bootc switch ghcr.io/danathar/dakota-kde:latest
+sudo systemctl reboot
+```
 
-If the build warns that your image is private, open its link, then **Package
-settings → Change visibility → Public**, because computers can't download a
-private image.
+Updates then come from this image. To go back to the system you had before the
+last change:
 
-You don't need BuildStream, podman or a signing key on your own computer.
+```sh
+sudo bootc rollback
+sudo systemctl reboot
+```
 
-## Add your own things
+For a new computer, see the [installer ISO](docs/iso.md).
 
-Edit [`elements/custom/deps.bst`](elements/custom/deps.bst), on GitHub or in
-a clone, and commit. Each commit to `main` builds a new image.
+## How it is built
 
-- **A package that Bluefin, GNOME or freedesktop-sdk has:** add a line such
-  as `- freedesktop-sdk.bst:components/nano.bst`. It comes from the cache.
-- **Files** (settings, systemd units, scripts): put them under
-  `files/custom/` at their path in the image, for example
-  `files/custom/etc/my-app.conf`.
-- **A program built from source:** copy
-  [`elements/custom/fastfetch.bst`](elements/custom/fastfetch.bst)
-  ([steps](docs/reference.md#a-program-built-from-source)).
+Most of the image is Dakota's and downloads from Dakota's public cache, so only
+this project's own elements and the image assembly are built here. The image is
+rebuilt every day from the Dakota commit pinned in
+[`elements/dakota.bst`](elements/dakota.bst). A weekly workflow proposes moving
+that pin in a pull request, and newer Dakota changes, including security fixes,
+arrive only when it is merged. See the [reference](docs/reference.md) for
+building on your own computer and for the workflows.
 
-A pull request gets a comment that lists what it will build and how long
-that should take.
+## Project status
 
-## Optional: automatic Bluefin updates
+**Experimental.** What the automatic checks on `main` prove today:
 
-Every week, a workflow opens a pull request that moves your image to the
-newest Bluefin. To let it, open **Settings → Actions → General**, tick
-**Allow GitHub Actions to create and approve pull requests** and click
-**Save**. Then merge the pull requests it opens. Your image also rebuilds
-every day, but that rebuild uses the Bluefin commit your repository pins.
-New Bluefin changes, including security fixes, arrive only when you merge
-the weekly pull request.
+- The workflow files pass a security lint.
+- On a pull request, the BuildStream files are linted, the scripts are checked
+  with ShellCheck, the desktop examples still load, and the build is estimated.
+- After a change reaches `main`, the image is built, checked with
+  `bootc container lint`, pushed and signed. Changes to Markdown files alone do
+  not start a build.
 
-## More
+What they do not prove:
 
-- [Other desktops](docs/desktops.md): niri, Tuna Desktop, XFCE, KDE
-  Plasma, COSMIC or Pantheon, in place of or next to GNOME.
-- [Installer ISO](docs/iso.md): install your image on a new computer.
-- [DDI output](docs/ddi.md): opt-in mkosi disk-image and sysupdate example.
-- [Signing](docs/signing.md): make computers refuse updates you didn't sign.
-- [End-to-end screenshots](docs/e2e.md): boot an image or the ISO and save screenshots.
-- [Layered image](docs/layered.md): add files on top of an image someone
-  already published.
-- [Reference](docs/reference.md): building on your own computer, the
-  workflows, keeping the cache working, and troubleshooting.
+- That the image from a pull request builds, installs or boots. The end-to-end
+  check on a pull request uses the already published image, not the proposed
+  one. A check that builds and boots the proposed image is in
+  [#4](https://github.com/Danathar/dakota-kde/pull/4).
+- That updating an installed system works.
+- Anything about a KDE desktop, because there is none yet.
+
+## About this project
+
+> **Note:** This project is made with directed AI. Do not assume that a person
+> has read or tested what is in it. Bear that in mind before you rely on it.
+
+## Maintained with Hive (ACMM L6)
+
+> [!NOTE]
+> **This repository's Hive runs at ACMM L6 (Autonomous).** Maintenance here is
+> assisted by [Hivecommons Hive](https://github.com/hivecommons/hive), which
+> orchestrates AI agents that file issues and open pull requests.
+
+The ruleset on `main` accepts changes only through a pull request, and requires
+a check named `Image gate` to pass. It does not require an approving review.
+The workflow that provides that check is being added in
+[#4](https://github.com/Danathar/dakota-kde/pull/4).
+
+Learn more: [Hive](https://github.com/hivecommons/hive) ·
+[Hive Hub](https://hive.kubestellar.io) ·
+[ACMM levels](https://github.com/hivecommons/hive#acmm-levels) ·
+[full ACMM policy matrix](https://github.com/hivecommons/hive/blob/v4/src/docs/acmm-policy-matrix.md)
+
+## Credits
+
+- [Bluefin Dakota](https://github.com/projectbluefin/dakota), the system this
+  image is based on.
+- [tuna-os/bst-image-template](https://github.com/tuna-os/bst-image-template),
+  the template this repository was made from.
+- [Tromso](https://github.com/tuna-os/tromso), the source of the KDE Plasma
+  build that this project plans to use.
+- [KDE](https://kde.org/), who make Plasma.
+- [Aurora](https://getaurora.dev/), whose KDE setup this project aims to follow.
+
+This project is not affiliated with or endorsed by any of them.
 
 Questions or bugs:
-[open an issue](https://github.com/tuna-os/bst-image-template/issues).
-Problems in Bluefin itself go to
-[projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+[open an issue](https://github.com/Danathar/dakota-kde/issues).
 
 ## License
 
-MIT, same as Dakota (see LICENSE). The files in `elements/oci/` are adapted
-from [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+This project is distributed under the
+[GNU General Public License v3.0](LICENSE).
+
+It was made from
+[tuna-os/bst-image-template](https://github.com/tuna-os/bst-image-template),
+which is MIT licensed. The build definitions, scripts, workflows, tests,
+examples and documentation that came from the template, including the files in
+`elements/oci/` adapted from
+[Bluefin Dakota](https://github.com/projectbluefin/dakota), remain available
+under the MIT license. The original notice is kept in
+[LICENSE.MIT](LICENSE.MIT).
+
+The combined work, the template together with this project's changes and
+additions, is distributed under GPL-3.0. The software inside the built image
+(Bluefin Dakota, its desktop and every other package) keeps its own licenses.
