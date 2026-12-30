@@ -27,10 +27,12 @@ account settings.
 - **Bad image published.** On an affected computer, run
   `sudo bootc rollback`. Then revert the commit on `main` through a pull
   request so that the next build replaces the image.
-- **End-to-end fails before installing.** It needs the image that `main`
+- **End-to-end fails before installing.** It installs the image that `main`
   published. Check that **Build the image** has succeeded.
 - **Update bst-ci only warns.** It needs the `BOT_TOKEN` secret
   ([updates](../reference.md#updates)).
-- **A pull request waits on "Image gate".** The rules for `main` require a
-  check with that name, and no workflow in this repository reports it. A
-  maintainer has to add such a check or change the rule.
+- **A pull request waits on a required check.** Compare the required check
+  names in the rules for `main` (**Settings → Rules**) with the names in the
+  pull request's **Checks** tab. For a missing name, search
+  `.github/workflows/` for the job that reports it. If `main` has that job and
+  the branch does not, update the branch from `main`.

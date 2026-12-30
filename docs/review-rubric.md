@@ -6,15 +6,19 @@ the list comes from the workflows, the README and the
 
 ## CI
 
+The files in `.github/workflows/` say which checks run on a pull request and
+what each one does. Read them with the **Checks** tab.
+
 - **Check a pull request**: `.bst` lint, build estimate, shellcheck of
   `scripts/` and `tests/`, and `bst show` of the desktop examples.
-- **End-to-end screenshots**: script tests, then an install of the image that
-  `main` published. It does not build the pull request's image.
+- **End-to-end screenshots**: script tests. Where it also installs an image,
+  that is the image `main` published, not the pull request's.
 - **actions-security**: zizmor on the workflows.
 - **Build the layered image**: only when the layer or its files change.
 
-**Build the image** does not run on pull requests, so green checks do not show
-that the image builds with the change. The DDI workflow runs only by hand.
+Before relying on green checks, confirm that one of them built the image with
+the change: look for a **Build the image** run on the pull request and see
+which of its jobs ran. The DDI workflow runs only by hand.
 
 ## Reading the change
 
