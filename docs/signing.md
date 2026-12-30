@@ -79,4 +79,5 @@ a new key takes two builds:
    **old** private key in the secrets, and push. (CI's own check fails on
    this build; that's expected.)
 2. Once your computers have updated and rebooted, put the new key in
-   `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`, and push again.
+   `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`, and run **Build the image** by
+   hand.

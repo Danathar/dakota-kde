@@ -1,6 +1,39 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "local>tuna-os/.github"
+    "config:recommended",
+    "schedule:weekly",
+    "group:allNonMajor"
+  ],
+  "packageRules": [
+    {
+      "description": "Wait a week before proposing a new release of a GitHub Action, so that a compromised one has time to be found and pulled. Same as the cooldown in .github/dependabot.yml.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "tuna-os/bst-ci is pinned to a commit that .github/workflows/update-bst-ci.yml moves, in the Justfile too.",
+      "matchPackageNames": [
+        "tuna-os/bst-ci{/,}**"
+      ],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The BuildStream container, pinned by digest in the Justfile and the workflows. No built-in manager reads these pins.",
+      "managerFilePatterns": [
+        "/^Justfile$/",
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>registry\\.gitlab\\.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "currentValueTemplate": "latest",
+      "datasourceTemplate": "docker"
+    }
   ]
 }

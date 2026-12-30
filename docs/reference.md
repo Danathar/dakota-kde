@@ -79,12 +79,17 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 | What | When | Needs |
 | --- | --- | --- |
 | Your image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
-| **Update Dakota** opens a pull request for the newest Bluefin | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret |
+| **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. Also **Allow auto-merge** and a rule on `main` that requires `Image gate` (see below) |
 | **Update bst-ci** opens a pull request for the newest CI | weekly | a `BOT_TOKEN` secret, because it changes workflow files |
 | Dependabot updates the other GitHub Actions | weekly | nothing |
 
-`BOT_TOKEN` is a fine-grained token for this repository with **Contents**,
-**Pull requests** and **Workflows** set to read and write. With it, the
+Set up both **Allow auto-merge** (Settings → General) and the `Image gate`
+rule before the first **Update Dakota** run. Without the rule, the pull request
+can merge at once, before its image has built or booted. With the rule but
+without **Allow auto-merge**, the run fails after it starts the build.
+
+`BOT_TOKEN` is a fine-grained token for this repository with **Actions**,
+**Contents**, **Pull requests** and **Workflows** set to read and write. With it, the
 pull request checks also run on these pull requests. Without it, Update
 bst-ci only leaves a warning. By hand: `just update-dakota` and
 `just update-bst-ci` (both need the `gh` tool).
@@ -115,11 +120,12 @@ to Bluefin itself belong in
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `build.yml` | push to main, daily, by hand | first run: setup; then build, push to GHCR, sign |
+| `build.yml` | pull requests, pushes to main that can change the image or its boot check, daily, by hand | first run: setup; then build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
+| `resume-build.yml` | after a failed build | run the failed jobs again, twice at most |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |
 | `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
-| `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin |
+| `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |
 | `update-bst-ci.yml` | weekly, by hand | pull request for the newest bst-ci |
 
 `build.yml` only builds elements that no public cache has, spread over
