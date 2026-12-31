@@ -1,0 +1,27 @@
+Parts of this image's KDE setup are adapted from Aurora
+(https://github.com/get-aurora-dev/common), copyright the Aurora contributors.
+
+Aurora distributes them under the Apache License, Version 2.0, in the LICENSE
+file next to this one. The two global themes were made from Aurora's, whose
+metadata names "GPLv2+", and that licence name is kept.
+
+The files were changed for Dakota KDE: names, links and artwork of Aurora were
+removed, and settings for programs that this image does not have were left out.
+
+Adapted files:
+  /etc/bazaar/curated.yaml
+  /etc/profile.d/open.sh
+  /usr/bin/boot-to-windows
+  /usr/libexec/ublue-brew-trust-brewfile
+  /usr/share/applications/io.github.danathar.dakotakde.boot-to-windows.desktop
+  /usr/share/flatpak/preinstall.d/dakota-kde.preinstall
+  /usr/share/kde-settings/kde-profile/default/xdg/
+  /usr/share/plasma/look-and-feel/io.github.danathar.dakotakde.desktop/
+  /usr/share/plasma/look-and-feel/io.github.danathar.dakotakdelight.desktop/
+  /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/plasmoidsetupscripts/
+  /usr/share/ublue-os/bling/env.sh
+  /usr/share/ublue-os/homebrew/full-desktop.Brewfile
+  /usr/share/ublue-os/homebrew/system-flatpaks.Brewfile
+  /usr/share/ublue-os/just/90-distro.just
+
+Dakota KDE is not affiliated with or endorsed by Aurora.
