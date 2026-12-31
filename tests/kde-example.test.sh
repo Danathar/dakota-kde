@@ -103,6 +103,18 @@ for preset in \
     has_text "$preset" "enable getty@.service"
 done
 
+# Plasma adds /etc/xdg only to an empty XDG_CONFIG_DIRS, so the profile script
+# must keep it, or administrator settings and locks are ignored
+profile=/usr/share/kde-settings/kde-profile/default/xdg
+for env_script in \
+    "$kde/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh" \
+    "$root/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh"; do
+    got=$(env -u XDG_CONFIG_DIRS sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+    [ "$got" = "$profile:/etc/xdg" ] || fail "$env_script drops /etc/xdg: $got"
+    got=$(XDG_CONFIG_DIRS=/opt/xdg sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+    [ "$got" = "$profile:/opt/xdg" ] || fail "$env_script loses the existing value: $got"
+done
+
 # Must not duplicate Bluefin/Dakota-owned files or include Tromso debug/sshd/dracut/flatpak extras
 kcfg_code=$(grep -v '^[[:space:]]*#' "$kcfg")
 for no_clash in \
