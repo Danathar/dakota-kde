@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rules that the workflow files must keep: build.yml's two lists of files that
-# can change the image agree, the boot check's disk has its space reserved, and
-# no workflow that runs after build.yml acts on a fork's run.
+# can change the image agree, unmerged work from this repository has build
+# caches of its own, the boot check's disk has its space reserved, and no
+# workflow that runs after build.yml acts on a fork's run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,6 +38,48 @@ for path in sorted(changes - push):
     print(f"only in the changes job: {path}", file=sys.stderr)
 sys.exit(push != changes)
 PY
+
+# The shell of the step that names the build caches, run as each kind of run.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+python3 - "$build" > "$tmp/name.sh" <<'PY' || fail "$build has no step that names the build caches"
+import re
+import sys
+import textwrap
+
+text = open(sys.argv[1]).read()
+step = re.search(r"^        id: cache\n(?:        .*\n|          .*\n)*?        run: \|\n((?:          .*\n)+)", text, re.M)
+if not step:
+    sys.exit(1)
+print(textwrap.dedent(step[1]), end="")
+PY
+
+cache_name() { # event, ref, head repository
+    : > "$tmp/output"
+    GITHUB_EVENT_NAME=$1 GITHUB_REF=$2 HEAD_REPO=$3 GITHUB_REPOSITORY=owner/image \
+        GITHUB_OUTPUT=$tmp/output bash "$tmp/name.sh" > /dev/null
+    sed -n 's/^name=//p' "$tmp/output"
+}
+[ "$(cache_name pull_request refs/pull/1/merge owner/image)" = image-pr ] \
+    || fail "a pull request from this repository can write main's build caches"
+[ "$(cache_name pull_request refs/pull/1/merge someone/image)" = image ] \
+    || fail "a fork cannot read main's build caches"
+for event in push schedule workflow_dispatch; do
+    [ "$(cache_name "$event" refs/heads/main '')" = image ] \
+        || fail "a $event run on main does not use main's build caches"
+done
+[ "$(cache_name workflow_dispatch refs/heads/auto/update-dakota '')" = image-pr ] \
+    || fail "a run started on an unmerged branch can write main's build caches"
+
+# Every job that reads or writes the caches takes that name.
+grep -qF "image_name: \${{ needs.changes.outputs.cache }}" "$build" \
+    || fail "the multirunner jobs do not use the named build caches"
+grep -qF "element_cache.py ref \"\$GITHUB_REPOSITORY\" \"\$CACHE_NAME\"" "$build" \
+    || fail "build_final does not pull the named element cache"
+grep -qF "base=\"ghcr.io/\${repo}/cache-\${CACHE_NAME}\"" "$build" \
+    || fail "build_final does not restore the named build caches"
+[ "$(grep -cF "CACHE_NAME: \${{ needs.changes.outputs.cache }}" "$build")" = 2 ] \
+    || fail "build_final's cache steps do not get the cache name"
 
 grep -qE '^ +fallocate -l [0-9]+G boot-disk/disk\.raw$' "$build" \
     || fail "$build does not reserve the test disk's space"

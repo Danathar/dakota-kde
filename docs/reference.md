@@ -133,6 +133,15 @@ parallel jobs. It keeps each element it builds in your GHCR as
 `ghcr.io/<owner>/<image>/bst-cache-image:<key>`, and each job's cache as
 `ghcr.io/<owner>/<image>/cache-image-*`.
 
+A pull request from a branch of your own repository, and a build started on any
+branch but `main` (such as the one `update-dakota.yml` starts), use
+`cache-image-pr-*` and `bst-cache-image-pr` instead, so a build of `main` never
+restores what an unmerged change built. Such builds don't reuse `main`'s
+caches, and `main` doesn't reuse theirs, even after the merge. A pull request
+from a fork can't write packages, and reads `main`'s. This guards against
+accidents only: someone with write access can change the workflow on their
+branch.
+
 ## Troubleshooting
 
 **`bootc switch` fails with `unauthorized` or `manifest unknown`.**

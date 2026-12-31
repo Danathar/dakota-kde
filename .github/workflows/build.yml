@@ -117,6 +117,7 @@ jobs:
       contents: read
     outputs:
       image: ${{ steps.diff.outputs.image }}
+      cache: ${{ steps.cache.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,6 +134,23 @@ jobs:
             grep -qE '^(elements|files|patches|include|plugins)/|^(project\.conf|buildstream-ci\.conf|Justfile|iso\.justfile)$|^scripts/(is-set-up\.sh|boot-test\.py|e2e-install\.py)$|^\.github/workflows/build\.yml$' <<<"$files" || image=false
           fi
           echo "image=$image" | tee -a "$GITHUB_OUTPUT"
+      # A run of unmerged work that can write packages gets its own build
+      # caches, so main never restores what it built: a pull request from this
+      # repository, or a run started on another branch, as update-dakota.yml
+      # does. Fork pull requests cannot write, so they keep reading main's.
+      - name: Name the build caches
+        id: cache
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          name=image
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then name=image-pr; fi
+          elif [ "$GITHUB_REF" != refs/heads/main ]; then
+            name=image-pr
+          fi
+          echo "name=$name" | tee -a "$GITHUB_OUTPUT"
 
   multirunner:
     needs: [setup, changes]
@@ -142,8 +160,9 @@ jobs:
       contents: read
       packages: write
     with:
-      # Names the cache archives on GHCR: ghcr.io/<repo>/cache-image-*.
-      image_name: image
+      # Names the caches on GHCR: ghcr.io/<repo>/cache-<name>-* and
+      # ghcr.io/<repo>/bst-cache-<name>. Not the name of the published image.
+      image_name: ${{ needs.changes.outputs.cache }}
       bst_target: oci/image.bst
       bst2_image: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc
       # Plan only what no public cache has.
@@ -227,12 +246,13 @@ jobs:
         env:
           ELEMENT_KEYS: ${{ needs.multirunner.outputs.element_keys }}
           FINAL_KEYS: ${{ needs.multirunner.outputs.final_element_keys }}
+          CACHE_NAME: ${{ needs.changes.outputs.cache }}
         run: |
           set -euo pipefail
           if [ -z "$ELEMENT_KEYS" ]; then echo "no element keys"; exit 0; fi
           mkdir -p ~/.cache/buildstream
           tr ' ' '\n' <<<"$ELEMENT_KEYS" | sed '/^$/d' > "$RUNNER_TEMP/plan-keys.txt"
-          base=$(python3 .bst-ci/scripts/element_cache.py ref "$GITHUB_REPOSITORY" image "")
+          base=$(python3 .bst-ci/scripts/element_cache.py ref "$GITHUB_REPOSITORY" "$CACHE_NAME" "")
           echo "base=$base" >> "$GITHUB_OUTPUT"
           python3 .bst-ci/scripts/element_cache.py pull ~/.cache/buildstream "$base" \
             --plan-keys "$RUNNER_TEMP/plan-keys.txt" --missing "$RUNNER_TEMP/missing.txt"
@@ -251,10 +271,11 @@ jobs:
           # The core archive's tag: its cache key when an earlier run built
           # the same core and this run skipped it, else latest.
           CORE_TAG: ${{ needs.multirunner.outputs.core_tag || 'latest' }}
+          CACHE_NAME: ${{ needs.changes.outputs.cache }}
         run: |
           mkdir -p ~/.cache/buildstream
           repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-          base="ghcr.io/${repo}/cache-image"
+          base="ghcr.io/${repo}/cache-${CACHE_NAME}"
           restore() {
             python3 .bst-ci/scripts/cas_transport.py exists "$1" \
               && python3 .bst-ci/scripts/cas_transport.py restore "$1" ~/.cache/buildstream
