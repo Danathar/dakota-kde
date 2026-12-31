@@ -147,10 +147,15 @@ def main():
         both = lambda: running("plasmashell") and running("kwin_wayland")
         results.append(check("Plasma session starts", wait(180, both)))
         # -f, because the process name is longer than pgrep -x can match.
-        agent = lambda: ok("pgrep", "-u", USER, "-f", "polkit-kde-authentication-agent-1")
-        results.append(check("administrator password prompt is running", wait(60, agent)))
+        agent = lambda: out("pgrep", "-u", USER, "-f", "polkit-kde-authentication-agent-1")
+        found = check("administrator password prompt is running", wait(60, agent))
+        results.append(found)
+        first = agent()
         time.sleep(30)
         results.append(check("Plasma session keeps running", both()))
+        # A new process ID means it quit and was started again.
+        if found:
+            results.append(check("administrator password prompt keeps running", first and agent() == first))
         say("SHOT plasma")
         time.sleep(4)
         if not all(results):

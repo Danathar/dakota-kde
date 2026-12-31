@@ -7,6 +7,11 @@
 # the last 6.6 release. Check the version again when elements/kde.bst moves.
 kind: cmake
 
+# Qt's build tools are in /usr/lib and have no rpath. Tromso's project.conf
+# sets this for its own elements, but it does not apply to ours.
+environment:
+  LD_LIBRARY_PATH: /usr/lib
+
 sources:
   - kind: tar
     url: https://download.kde.org/stable/plasma/6.6.7/polkit-kde-agent-1-6.6.7.tar.xz
