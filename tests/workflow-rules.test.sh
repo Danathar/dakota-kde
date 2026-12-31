@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Rules that the workflow files must keep: build.yml's two lists of files that
 # can change the image agree, unmerged work from this repository has build
-# caches of its own, the boot check's disk has its space reserved, and no
-# workflow that runs after build.yml acts on a fork's run.
+# caches of its own, the boot check's disk has its space reserved, no
+# workflow that runs after build.yml acts on a fork's run, and a failed or
+# cancelled build does not cancel a running ISO build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -93,5 +94,9 @@ for workflow in .github/workflows/*.yml; do
     grep -E '^    if: ' "$workflow" | grep -qF "&& $same_repo" \
         || fail "$workflow can act on a run from a fork"
 done
+
+# A failed or cancelled build must not cancel a running ISO build.
+grep -qF "(github.event.workflow_run.conclusion || 'success') == 'success' && 'build' || github.run_id" .github/workflows/build-iso.yml \
+    || fail "a failed or cancelled build can cancel a running ISO build"
 
 echo "ok"
