@@ -106,6 +106,8 @@ done
 # Plasma adds /etc/xdg only to an empty XDG_CONFIG_DIRS, so the profile script
 # must keep it, or administrator settings and locks are ignored
 profile=/usr/share/kde-settings/kde-profile/default/xdg
+# The child sh expands these, not this script
+# shellcheck disable=SC2016
 for env_script in \
     "$kde/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh" \
     "$root/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh"; do
