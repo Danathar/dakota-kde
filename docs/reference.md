@@ -8,6 +8,7 @@ The details the [quick start](../README.md) leaves out.
 - [Building on your own computer](#building-on-your-own-computer)
 - [Updates](#updates)
 - [Keeping the cache working](#keeping-the-cache-working)
+- [The kernel and ZFS](#the-kernel-and-zfs)
 - [Workflows](#workflows)
 - [Troubleshooting](#troubleshooting)
 
@@ -41,6 +42,8 @@ elements/
   custom/files.bst        copies files/custom/ into the image
   custom/os-release.bst   your image's name, URLs and update address
   custom/fastfetch.bst    example: a program built from source
+  custom/linux-lts.bst    the kernel; its version is in include/kernel.yml
+  custom/zfs.bst          the ZFS commands (zfs-modules.bst has the modules)
   custom/signing.bst      optional: computers check your cosign key
   oci/                    image assembly, adapted from Dakota (leave it alone)
 files/custom/             files for the image (/usr, /etc)
@@ -118,17 +121,40 @@ Dakota's build. These change them:
   the same.
 - **An override in `elements/dakota.bst`:** the replaced element and
   everything above it rebuild. Near the top of the tree that's minutes. This
-  project has five: `custom/os-release.bst`, which rebuilds the boot layer
+  project has seven: `custom/os-release.bst`, which rebuilds the boot layer
   and the stacks, and four that take out GNOME by putting
   `custom/no-gnome-shell.bst` or `custom/nothing.bst` in place of
   `core/meta-gnome-core-shell.bst` (from gnome-build-meta),
   `core/meta-gnome-core-apps.bst`, `bluefin/gnome-shell-extensions.bst` and
   `bluefin/nautilus-python.bst`. Only stacks depend on those four, so none of
-  the five makes anything compile again.
+  these five makes anything compile again. The other two put in
+  [the kernel and ZFS](#the-kernel-and-zfs), which do compile here. The
+  initramfs and the boot layer are then assembled again.
 
 Elements you add in `custom/deps.bst` never change Bluefin's keys. Changes
 to Bluefin itself belong in
 [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+
+## The kernel and ZFS
+
+The image has the 7.3 long-term kernel, built here with Dakota's own desktop
+configuration, and OpenZFS built against it. Dakota's own kernel is 7.3 today,
+but moves on to newer ones, which OpenZFS may not support yet.
+
+[`include/kernel.yml`](../include/kernel.yml) holds both versions.
+`just update-kernel` moves them to the newest 7.3 and 2.4 releases, and skips an
+OpenZFS release that does not support 7.3. **Update the kernel and ZFS** does
+the same every week, in a pull request that merges itself once `Image gate`
+passes. It needs the same settings as **Update Dakota**. Moving to another
+series is a change by hand.
+
+The kernel modules are not signed, as in the rest of this image.
+
+At startup the image imports the pools listed in `/etc/zfs/zpool.cache`, where
+`zpool import` and `zpool create` put them. It does not search the disks for
+other pools. A file system whose mount point needs a new directory directly
+under `/` is mounted under `/var/mnt`
+([`files/zfs/zfs-mount-readonly-root`](../files/zfs/zfs-mount-readonly-root)).
 
 ## Workflows
 
@@ -140,6 +166,7 @@ to Bluefin itself belong in
 | `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |
 | `update-test.yml` | daily, pull requests that change the update test, by hand | install an older published image to a virtual disk, update it to `:latest`, restart and check it |
 | `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
+| `update-kernel.yml` | weekly, by hand | pull request for the newest 7.3 kernel and OpenZFS 2.4 release, set to merge itself like the next one |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |
 | `update-kde.yml` | weekly, by hand | the same for KDE Plasma |
 

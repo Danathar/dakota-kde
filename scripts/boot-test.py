@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot an installed disk in QEMU and check that its desktop works.
 
-usage: boot-test.py DISK OUTDIR [--timeout SECONDS] [--update-to DIGEST]
+usage: boot-test.py DISK OUTDIR [--timeout SECONDS] [--update-to DIGEST] [--zfs]
 
 A check runs inside the guest and reports on the serial port. Every image must
 reach its display manager, show a greeter on the screen and get a network. An
@@ -12,6 +12,11 @@ With --update-to, the disk holds an older image. It is booted once to run
 `bootc upgrade` and restart, which changes the disk, and then booted again for
 the checks above. The image that runs then must be DIGEST. The log of the first
 boot goes to OUTDIR/update. --timeout applies to each boot.
+
+With --zfs, two more boots follow, with an empty second disk. The first makes a
+ZFS pool on that disk, writes data and restarts, which changes the disk under
+test too. The second must have imported and mounted the pool by itself, with the
+data intact. Their logs go to OUTDIR/zfs-create and OUTDIR/zfs-check.
 
 Nothing is installed in the image for this: systemd reads the check from the
 VM's SMBIOS credentials, so the image under test is the one that ships.
@@ -39,10 +44,16 @@ GUEST = r'''#!/usr/bin/python3
 import json, os, subprocess, tempfile, time
 
 USER = "boottest"
-# Both are set only by boot-test.py --update-to.
+# Set only by boot-test.py --update-to and --zfs.
 UPDATE_TO = os.environ.get("BOOT_TEST_UPDATE_TO", "")
-UPDATING = os.environ.get("BOOT_TEST_STEP") == "update"
+STEP = os.environ.get("BOOT_TEST_STEP", "")
+UPDATING = STEP == "update"
 ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+POOL = "boottest"
+ZFS_DISK = "/dev/disk/by-id/virtio-zfs-scratch"
+ZFS_DATA = bytes(range(256)) * 32768
+# A feature that `zpool upgrade` would turn on.
+ZFS_FEATURE = "feature@zstd_compress"
 
 
 def say(text):
@@ -115,6 +126,57 @@ def update():
     return all(results)
 
 
+def zfs_create():
+    say("kernel is " + os.uname().release)
+    results = [check("ZFS module loads", ok("modprobe", "zfs"))]
+    # The commands and the module each print their version.
+    versions = out("zfs", "version").splitlines()
+    say("ZFS is " + " ".join(versions))
+    results.append(check("ZFS commands and module are the same version", len(versions) == 2
+                         and versions[1] == versions[0].replace("zfs-", "zfs-kmod-", 1)))
+    # -d: an old pool, without the features that newer releases have.
+    results.append(check("ZFS pool is created", ok(
+        "zpool", "create", "-d", "-m", "/var/mnt/" + POOL, POOL, ZFS_DISK)))
+    results.append(check("ZFS file system is created", ok(
+        "zfs", "create", "-o", "mountpoint=/var/lib/" + POOL, POOL + "/data")))
+    if all(results):
+        for folder in ("/var/mnt/", "/var/lib/"):
+            with open(folder + POOL + "/data.bin", "wb") as data:
+                data.write(ZFS_DATA)
+        # Where ZFS mounts a pool by default. / is read-only, so the image has
+        # to mount it under /var/mnt instead.
+        results.append(check("ZFS pool gets the default mount point", ok(
+            "zfs", "set", "-u", "mountpoint=/" + POOL, POOL)))
+        results.append(check("ZFS pool is written", ok("zpool", "sync", POOL)))
+    return all(results)
+
+
+def zfs_data_in(folder):
+    try:
+        with open(folder + "/data.bin", "rb") as data:
+            return data.read() == ZFS_DATA
+    except OSError:
+        return False
+
+
+def zfs_check():
+    results = [check("ZFS pool is imported after a restart",
+                     out("zpool", "list", "-H", "-o", "health", POOL) == "ONLINE")]
+    results.append(check("ZFS pool with the default mount point is mounted with its data",
+                         zfs_data_in("/var/mnt/" + POOL)))
+    results.append(check("ZFS file system with its own mount point is mounted with its data",
+                         zfs_data_in("/var/lib/" + POOL)))
+    results.append(check("ZFS pool passes a scrub", ok("zpool", "scrub", "-w", POOL)
+                         and "is healthy" in out("zpool", "status", "-x", POOL)))
+    results.append(check("ZFS pool was not upgraded",
+                         out("zpool", "get", "-H", "-o", "value", ZFS_FEATURE, POOL) == "disabled"))
+    if not all(results):
+        say("journal of the ZFS services follows")
+        print(out("zfs", "list", "-o", "name,mountpoint,canmount,mounted"), flush=True)
+        print(out("journalctl", "-b", "--no-pager", "-u", "zfs*", "-u", "systemd-modules-load.service"), flush=True)
+    return all(results)
+
+
 def main():
     results = []
     if UPDATE_TO:
@@ -156,12 +218,12 @@ def main():
 
 
 try:
-    good = update() if UPDATING else main()
+    good = {"update": update, "zfs-create": zfs_create, "zfs-check": zfs_check}.get(STEP, main)()
 except Exception as exc:
     say("FAILED check crashed: " + repr(exc))
     good = False
 say("PASS" if good else "FAIL")
-if UPDATING and good:
+if STEP in ("update", "zfs-create") and good:
     ok("systemctl", "reboot")
 '''
 
@@ -191,7 +253,7 @@ ExecStart=/usr/bin/echo {PREFIX} FAIL
 
 
 def boot(disk: Path, out: Path, work: Path, firmware: tuple[str, Path], converter: str, timeout: int,
-         update_to: str = "", updating: bool = False) -> str:
+         update_to: str = "", step: str = "", scratch: Path | None = None) -> str:
     """Boot the disk and return the verdict: PASS, FAIL or why there is none."""
     out.mkdir(parents=True, exist_ok=True)
     serial = out / "serial.log"
@@ -199,13 +261,16 @@ def boot(disk: Path, out: Path, work: Path, firmware: tuple[str, Path], converte
     unit = UNIT
     if update_to:
         unit += f"Environment=BOOT_TEST_UPDATE_TO={update_to}\n"
-    if updating:
-        unit += "Environment=BOOT_TEST_STEP=update\n"
-    # Only the update may change the disk.
-    snapshot = "" if updating else "snapshot=on,"
+    if step:
+        unit += f"Environment=BOOT_TEST_STEP={step}\n"
+    # Only these steps may change the disk. They end with a restart.
+    restarts = step in ("update", "zfs-create")
+    snapshot = "" if restarts else "snapshot=on,"
     cmd = e2e.qemu_base_cmd(*firmware, serial, [
         "-drive", f"if=none,id=disk,format=raw,{snapshot}file={disk}",
         "-device", "virtio-blk-pci,drive=disk,bootindex=1",
+        *(["-drive", f"if=none,id=scratch,format=raw,file={scratch}",
+           "-device", "virtio-blk-pci,drive=scratch,serial=zfs-scratch"] if scratch else []),
     ], {
         "systemd.extra-unit.boot-test.service": unit,
         "systemd.extra-unit.boot-test-emergency.service": EMERGENCY,
@@ -243,7 +308,7 @@ def boot(disk: Path, out: Path, work: Path, firmware: tuple[str, Path], converte
             if not verdict:
                 verdict = f"no result within {timeout} seconds"
                 e2e.capture_screenshot(proc, out / "timeout.png", work, converter)
-            if updating and verdict == "PASS":
+            if restarts and verdict == "PASS":
                 # bootc puts the update in place while the system shuts down.
                 # QEMU runs with -no-reboot, so it exits when the guest restarts.
                 try:
@@ -265,6 +330,7 @@ def main() -> int:
     parser.add_argument("outdir", type=Path)
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--update-to", metavar="DIGEST", default="")
+    parser.add_argument("--zfs", action="store_true")
     args = parser.parse_args()
 
     disk = args.disk.resolve()
@@ -279,11 +345,20 @@ def main() -> int:
         shutil.copyfile(vars_file, variables)
         vm = (work, (code, variables), converter, args.timeout)
         if args.update_to:
-            verdict = boot(disk, out / "update", *vm, args.update_to, updating=True)
+            verdict = boot(disk, out / "update", *vm, args.update_to, step="update")
             if verdict != "PASS":
                 print(f"ERROR: update: {verdict}", file=sys.stderr)
                 return 1
         verdict = boot(disk, out, *vm, args.update_to)
+        if verdict == "PASS" and args.zfs:
+            scratch = work / "zfs.raw"
+            with scratch.open("wb") as empty:
+                empty.truncate(1024**3)
+            for step in ("zfs-create", "zfs-check"):
+                verdict = boot(disk, out / step, *vm, step=step, scratch=scratch)
+                if verdict != "PASS":
+                    print(f"ERROR: {step}: {verdict}", file=sys.stderr)
+                    return 1
 
     if verdict == "PASS":
         return 0
