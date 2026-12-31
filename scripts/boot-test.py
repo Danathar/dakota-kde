@@ -5,8 +5,9 @@ usage: boot-test.py DISK OUTDIR [--timeout SECONDS] [--update-to DIGEST]
 
 A check runs inside the guest and reports on the serial port. Every image must
 reach its display manager, show a greeter on the screen and get a network. An
-image that contains Plasma must also use SDDM, contain no GNOME Shell, and keep
-a Plasma session of a test user running. Screenshots and logs go to OUTDIR.
+image that contains Plasma must also use SDDM, contain no GNOME Shell, have a
+file manager that runs, and keep a Plasma session of a test user running with
+the administrator password prompt in it. Screenshots and logs go to OUTDIR.
 
 With --update-to, the disk holds an older image. It is booted once to run
 `bootc upgrade` and restart, which changes the disk, and then booted again for
@@ -136,12 +137,18 @@ def main():
         results.append(check("login screen is SDDM", out("systemctl", "show", "-P", "Id", dm) == "sddm.service"))
         results.append(check("GNOME Shell is not in the image", not os.path.exists("/usr/bin/gnome-shell")))
         ok("useradd", "-m", USER)
+        # Running it, not only finding it, also catches a missing library.
+        results.append(check("file manager runs", ok(
+            "runuser", "-u", USER, "--", "env", "QT_QPA_PLATFORM=offscreen", "/usr/bin/dolphin", "--version")))
         os.makedirs("/etc/sddm.conf.d", exist_ok=True)
         with open("/etc/sddm.conf.d/zz-boot-test.conf", "w") as conf:
             conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")
         ok("systemctl", "restart", "sddm.service")
         both = lambda: running("plasmashell") and running("kwin_wayland")
         results.append(check("Plasma session starts", wait(180, both)))
+        # -f, because the process name is longer than pgrep -x can match.
+        agent = lambda: ok("pgrep", "-u", USER, "-f", "polkit-kde-authentication-agent-1")
+        results.append(check("administrator password prompt is running", wait(60, agent)))
         time.sleep(30)
         results.append(check("Plasma session keeps running", both()))
         say("SHOT plasma")

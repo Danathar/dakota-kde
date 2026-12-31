@@ -1,5 +1,5 @@
-# The desktop: minimal KDE Plasma from tuna-os's KDE image, with SDDM,
-# accountsservice, Noto/DejaVu/Liberation fonts, ldconfig path drop-in, and
+# The desktop: minimal KDE Plasma from tuna-os's KDE image, with SDDM, the
+# Dolphin file manager, the administrator password prompt, accountsservice, Noto/DejaVu/Liberation fonts, ldconfig path drop-in, and
 # minimal KDE session/PAM/SDDM configuration.
 #
 # Bluefin's base (dakota.bst:oci/layers/bluefin-stack.bst) already provides
@@ -10,6 +10,8 @@ kind: stack
 depends:
   - kde.bst:kde/org.kde.plasma.desktop.bst
   - kde.bst:kde/plasma/sddm.bst
+  - kde.bst:kde/apps/dolphin.bst
+  - custom/polkit-kde-agent.bst
   - gnome-build-meta.bst:freedesktop-sdk-extra.bst:components/accountsservice.bst
   - kde.bst:kde-linux-deps/noto-fonts.bst
   - gnome-build-meta.bst:gnomeos-deps/noto-cjk.bst

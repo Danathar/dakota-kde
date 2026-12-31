@@ -328,6 +328,9 @@ expect("FAIL", "network is up", broken={"nm-online"})
 expect("PASS", files={PLASMA})
 expect("FAIL", "login screen is SDDM", files={PLASMA}, dm="gdm.service")
 expect("FAIL", "GNOME Shell is not in the image", files={PLASMA, GNOME})
+expect("FAIL", "file manager runs", files={PLASMA}, broken={"runuser"})
+expect("FAIL", "administrator password prompt is running", files={PLASMA},
+       broken={"polkit-kde-authentication-agent-1"})
 # The session starts once the greeter was seen, and is looked at again 30 s later.
 expect("FAIL", "Plasma session keeps running", files={PLASMA}, dies_after=20)
 for part in ("plasmashell", "kwin_wayland"):
