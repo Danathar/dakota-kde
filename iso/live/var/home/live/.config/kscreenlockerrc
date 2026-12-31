@@ -1,0 +1,4 @@
+# The live user has no password, so a locked screen could not be unlocked.
+[Daemon]
+Autolock=false
+LockOnResume=false

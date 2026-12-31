@@ -10,6 +10,7 @@ KDE Plasma in place of GNOME; check `elements/` for how far that has got.
 - `elements/oci/`: image assembly adapted from Dakota. Leave it alone unless
   the task is about it.
 - `files/custom/`: files copied into the image at the same path.
+- `iso/`: what makes Dakota's live ISO a KDE one (`docs/iso.md`).
 - `examples/desktops/`: desktop examples from the template.
 - `scripts/`, `tests/`: helper scripts and their shell tests.
 

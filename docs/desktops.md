@@ -210,7 +210,8 @@ GDM draws its login screen with GNOME Shell, so you have two options:
 
 GNOME Initial Setup goes away with GNOME Shell. Machines that `bootc switch`
 from Bluefin keep their existing users, but a fresh install needs an
-installer that creates one.
+installer that creates one. For an image with SDDM, this repository's
+[installer ISO](iso.md) does.
 
 ### When Dakota updates
 

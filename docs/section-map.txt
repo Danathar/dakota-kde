@@ -90,7 +90,7 @@
 ## Write it to a USB stick
   prose: narrative: how to write the file to a stick
 ## Install
-  prose: unchecked: what the installer does to a disk, which comes from Dakota
+  prose: unchecked: what the installer asks for and does to a disk; tests/iso-kde.test.sh checks the account rules, not this wording
 ## Escape Hatch: a USB stick or a Windows PC
   prose: unchecked: that build.yml signs every build on main; the rest describes another project's tool
 

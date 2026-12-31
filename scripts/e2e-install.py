@@ -3,11 +3,14 @@
 
 usage: e2e-install.py ISO OUTDIR [--timeout SECONDS] [--boot-timeout SECONDS] [--disk PATH]
 
-Phase 1 boots the live ISO with an empty target disk, captures installer-step
-screenshots (step-01-live-welcome.png, step-02-account-setup.png,
-step-03-install-finished.png), and runs the live installer over D-Bus until
-it powers off. Phase 2 boots the installed disk on its own, verifies that the
-display manager starts, and captures step-04-disk-boot.png.
+Phase 1 boots the live ISO with an empty target disk, checks that the live
+session opens the installer window and its account form, captures screenshots
+(step-01-live-welcome.png, step-02-account-setup.png,
+step-03-install-finished.png), and runs the installer over D-Bus, with an
+account to make, until it powers off. Phase 2 boots the installed disk on its
+own. It must show the SDDM login screen (step-04-disk-boot.png), hold nothing
+of the live session, take the account's password for a login, and start a
+Plasma session for the account (step-05-logged-in.png).
 
 Environment:
   QEMU          QEMU binary (default: qemu-system-x86_64)
@@ -48,7 +51,16 @@ BOOT_EMERGENCY = f"{BOOT_PREFIX} emergency mode"
 BOOT_FAILED_UNITS = f"{BOOT_PREFIX} failed units"
 BOOT_END = f"{BOOT_PREFIX} end"
 BOOT_PASS = f"{BOOT_PREFIX} PASS"
-BOOT_SHOT = "step-04-disk-boot.png"
+BOOT_FAIL = f"{BOOT_PREFIX} FAIL"
+BOOT_STAGES = [
+    ("login-screen", "step-04-disk-boot.png"),
+    ("logged-in", "step-05-logged-in.png"),
+]
+
+# The account the test makes on its throwaway disk.
+TEST_FULL_NAME = "Test Person"
+TEST_USER = "tester"
+TEST_PASSWORD = "Violet-Kettle-93-Harbour"
 
 FIRMWARE_PATHS = [
     ("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd"),
@@ -69,8 +81,9 @@ PREFIX = "e2e-install:"
 BUS = "org.gnome.Installer1"
 OBJECT = "/org/gnome/Installer"
 LIVE_USER = "live"
-SETUP_USER = "gnome-initial-setup"
 SEAT = "seat0"
+APP = "/var/opt/dakota-installer/kde-installer.py"
+APP_ID = "org.projectbluefin.Installer"
 CLEANUP_MARKER = "/etc/dakota-live-cleanup-pending"
 
 
@@ -99,11 +112,6 @@ def on_seat(rows: list[tuple[str, str, str]], user: str) -> bool:
     return any(u == user and seat == SEAT for _, u, seat in rows)
 
 
-def active_user() -> str:
-    ident = output("loginctl", "show-seat", SEAT, "--property=ActiveSession", "--value").strip()
-    return next((u for sid, u, _ in sessions() if sid == ident), "")
-
-
 def wait(seconds: float, condition, every: float = 0.5):
     deadline = time.monotonic() + seconds
     while True:
@@ -124,6 +132,25 @@ def installer():
         return None
 
 
+def as_live(*cmd: str) -> subprocess.CompletedProcess:
+    # In the live user's service manager, as the desktop starts programs.
+    return subprocess.run(["systemd-run", "--quiet", "--user", f"--machine={LIVE_USER}@", "--collect", *cmd],
+                          capture_output=True, text=True)
+
+
+def app_runs() -> bool:
+    return subprocess.run(["pgrep", "-u", LIVE_USER, "-f", APP], capture_output=True).returncode == 0
+
+
+def check_app() -> None:
+    if not app_runs():
+        raise Failed("the installer window is not open")
+    log = output("journalctl", "-b", "--no-pager", "-o", "cat", f"_UID={os.stat('/var/home/live').st_uid}")
+    if "Traceback" in log:
+        print(log[log.index("Traceback"):][:3000], flush=True)
+        raise Failed("the installer window reported an error")
+
+
 def run_install() -> None:
     import dbus
     if not wait(300, lambda: on_seat(sessions(), LIVE_USER)):
@@ -131,38 +158,49 @@ def run_install() -> None:
     daemon = wait(60, installer)
     if not daemon:
         raise Failed("the install daemon did not answer")
+    if not wait(120, app_runs):
+        raise Failed("the live session did not open the installer")
 
-    time.sleep(8)
+    time.sleep(15)
+    check_app()
     say("STAGE live-welcome")
     time.sleep(3)
+
+    # The form that asks for the first account. Nothing types into it: the
+    # install below gives the daemon what the form would.
+    form = as_live("--wait", "--pipe", "busctl", "--user", "call", APP_ID, "/org/projectbluefin/Installer",
+                   "org.gtk.Actions", "Activate", "sava{sv}", "account-form", "0", "0")
+    if form.returncode != 0:
+        raise Failed(f"the account form did not open: {form.stderr.strip()}")
+    time.sleep(5)
+    check_app()
+    say("STAGE account-setup")
+    time.sleep(3)
+    subprocess.run(["pkill", "-u", LIVE_USER, "-f", APP])
 
     offered = [disk for disk in daemon.GetDisks() if not disk[6]]
     if not offered:
         raise Failed("the installer offers no disk to install on")
     name, ident = str(offered[0][0]), str(offered[0][1])
-    daemon.Install(
-        name,
-        ident,
-        dbus.Dictionary({"encrypt": dbus.Boolean(False), "secure-boot": dbus.Boolean(False)}, signature="sv"),
-    )
+    options = dbus.Dictionary({"encrypt": dbus.Boolean(False), "secure-boot": dbus.Boolean(False)}, signature="sv")
+    try:
+        daemon.Install(name, ident, options)
+    except dbus.DBusException:
+        pass
+    else:
+        raise Failed("the installer installs without an account to log in with")
+    daemon.SetAccount("@FULL_NAME@", "@USER@", "@PASSWORD@")
+    daemon.Install(name, ident, options)
     say(f"installing on {name}")
 
     def state() -> str:
         return str(daemon.GetStatus()[0])
 
     wait(300, lambda: state() != "preparing", every=1)
-    if state() != "installing":
+    if state() not in ("installing", "finished"):
         raise Failed(f"the install did not start: {state()} ({daemon.GetStatus()[5]})")
-
-    daemon.HandOver()
-    if not wait(120, lambda: not on_seat(sessions(), LIVE_USER), every=0.5):
-        raise Failed("the live session did not hand over")
-    if not wait(60, lambda: active_user() == SETUP_USER, every=0.5):
-        raise Failed(f"screen went to {active_user() or 'nobody'}, not {SETUP_USER}")
-
-    time.sleep(8)
-    say("STAGE account-setup")
-    time.sleep(3)
+    # Opened again, the window shows the running install and then its result.
+    as_live(APP)
 
     step = ""
     deadline = time.monotonic() + 1800
@@ -180,6 +218,8 @@ def run_install() -> None:
     if not os.path.exists(CLEANUP_MARKER):
         raise Failed("install did not schedule live session cleanup")
 
+    time.sleep(8)
+    check_app()
     say("STAGE install-finished")
     time.sleep(5)
     say("PASS")
@@ -201,7 +241,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-"""
+""".replace("@FULL_NAME@", TEST_FULL_NAME).replace("@USER@", TEST_USER).replace("@PASSWORD@", TEST_PASSWORD)
 
 INSTALL_UNIT = """[Unit]
 Description=Install from the live ISO and report milestones on the serial port
@@ -226,20 +266,165 @@ StandardOutput=file:/dev/ttyS0
 ExecStart=/usr/bin/echo {INSTALL_EMERGENCY}
 """
 
-BOOT_CHECK_UNIT = f"""[Unit]
+BOOT_GUEST_SCRIPT = r"""#!/usr/bin/python3
+import ctypes
+import grp
+import os
+import pwd
+import subprocess
+import time
+
+USER, PASSWORD = "@USER@", "@PASSWORD@"
+# What the live session had, and an installed system must not.
+LEFTOVERS = (
+    "/etc/sddm.conf.d/zz-dakota-live.conf",
+    "/etc/sudoers.d/zz-dakota-live",
+    "/etc/polkit-1/rules.d/49-dakota-live.rules",
+    "/etc/xdg/autostart/org.projectbluefin.Installer.desktop",
+    "/var/opt/dakota-installer",
+    "/var/home/live",
+)
+
+
+class Failed(Exception):
+    pass
+
+
+def say(text):
+    print("e2e-boot: " + text, flush=True)
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def wait(seconds, condition):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if condition():
+            return True
+        time.sleep(1)
+    return False
+
+
+def seat_users():
+    rows = [line.split() for line in run("loginctl", "list-sessions", "--no-legend").stdout.splitlines()]
+    return [r[2] for r in rows if len(r) > 3 and r[3] == "seat0"]
+
+
+def running(name):
+    return run("pgrep", "-u", USER, "-x", name).returncode == 0
+
+
+def password_accepted(password):
+    # Ask PAM as SDDM does when somebody types the password.
+    libc, pam = ctypes.CDLL(None), ctypes.CDLL("libpam.so.0")
+
+    class Message(ctypes.Structure):
+        _fields_ = [("style", ctypes.c_int), ("text", ctypes.c_char_p)]
+
+    class Response(ctypes.Structure):
+        _fields_ = [("text", ctypes.c_void_p), ("code", ctypes.c_int)]
+
+    ask = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.POINTER(Message)),
+                           ctypes.POINTER(ctypes.POINTER(Response)), ctypes.c_void_p)
+
+    class Conversation(ctypes.Structure):
+        _fields_ = [("ask", ask), ("data", ctypes.c_void_p)]
+
+    # PAM frees the answers, so they have to come from malloc.
+    libc.calloc.restype = libc.strdup.restype = ctypes.c_void_p
+    libc.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
+    libc.strdup.argtypes = [ctypes.c_char_p]
+
+    @ask
+    def answer(count, messages, responses, _):
+        answers = ctypes.cast(libc.calloc(count, ctypes.sizeof(Response)), ctypes.POINTER(Response))
+        for i in range(count):
+            if messages[i].contents.style == 1:  # PAM_PROMPT_ECHO_OFF
+                answers[i].text = libc.strdup(password.encode())
+        responses[0] = answers
+        return 0
+
+    handle = ctypes.c_void_p()
+    conversation = Conversation(answer, None)
+    pam.pam_start.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(Conversation),
+                              ctypes.POINTER(ctypes.c_void_p)]
+    for call in (pam.pam_authenticate, pam.pam_acct_mgmt, pam.pam_end):
+        call.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    if pam.pam_start(b"sddm", USER.encode(), ctypes.byref(conversation), ctypes.byref(handle)) != 0:
+        raise Failed("PAM did not start")
+    try:
+        return pam.pam_authenticate(handle, 0) == 0 and pam.pam_acct_mgmt(handle, 0) == 0
+    finally:
+        pam.pam_end(handle, 0)
+
+
+def check():
+    dm = "display-manager.service"
+    if not wait(120, lambda: run("systemctl", "is-active", "-q", dm).returncode == 0):
+        raise Failed("the display manager is not running")
+    if run("systemctl", "show", "-P", "Id", dm).stdout.strip() != "sddm.service":
+        raise Failed("the login screen is not SDDM")
+    if not wait(90, seat_users):
+        raise Failed("the login screen did not appear")
+    if set(seat_users()) != {"sddm"}:
+        raise Failed("the screen is not at the login screen but with " + ", ".join(seat_users()))
+    time.sleep(8)
+    say("STAGE login-screen")
+    time.sleep(4)
+
+    left = [path for path in LEFTOVERS if os.path.lexists(path)]
+    left += ["the account live"] * any(user.pw_name == "live" for user in pwd.getpwall())
+    if left:
+        raise Failed("left over from the live session: " + ", ".join(left))
+    if USER not in [user.pw_name for user in pwd.getpwall()]:
+        raise Failed("the account from the installer does not exist")
+    if USER not in grp.getgrnam("wheel").gr_mem:
+        raise Failed("the account is not an administrator")
+    if password_accepted("not " + PASSWORD):
+        raise Failed("the login screen accepts a wrong password")
+    if not password_accepted(PASSWORD):
+        raise Failed("the login screen refuses the password given to the installer")
+
+    # SDDM cannot be typed into from here, so it logs the account in itself.
+    with open("/etc/sddm.conf.d/zz-e2e.conf", "w") as conf:
+        conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")
+    run("systemctl", "restart", "sddm.service")
+    desktop = lambda: running("plasmashell") and running("kwin_wayland")
+    if not wait(180, desktop):
+        raise Failed("the desktop did not start for the account")
+    time.sleep(20)
+    if not desktop():
+        raise Failed("the desktop did not keep running")
+    say("STAGE logged-in")
+    time.sleep(4)
+
+
+try:
+    check()
+    problem = ""
+except Failed as exc:
+    problem = str(exc)
+except Exception as exc:
+    problem = "the check crashed: " + repr(exc)
+say("failed units")
+print(run("systemctl", "list-units", "--failed", "--no-legend", "--plain").stdout, end="", flush=True)
+say("end")
+say("FAIL " + problem if problem else "PASS")
+""".replace("@USER@", TEST_USER).replace("@PASSWORD@", TEST_PASSWORD)
+
+# Type=exec, so graphical.target does not wait for the check.
+BOOT_CHECK_UNIT = """[Unit]
 Description=Report installed disk boot result on the serial port
-Requires=display-manager.service
 After=display-manager.service
 
 [Service]
-Type=oneshot
+Type=exec
 StandardOutput=file:/dev/ttyS0
-ExecStartPre=/usr/bin/sleep 10
-ExecStartPre=/usr/bin/systemctl is-active --quiet display-manager.service
-ExecStart=/usr/bin/echo {BOOT_FAILED_UNITS}
-ExecStart=-/usr/bin/systemctl list-units --failed --no-legend --plain
-ExecStart=/usr/bin/echo {BOOT_END}
-ExecStart=/usr/bin/echo {BOOT_PASS}
+StandardError=file:/dev/ttyS0
+LoadCredential=e2e-boot-guest
+ExecStart=/usr/bin/python3 %d/e2e-boot-guest
 """
 
 BOOT_EMERGENCY_UNIT = f"""[Unit]
@@ -483,7 +668,7 @@ def boot_disk_and_capture(
     converter: str,
     timeout: int,
 ) -> None:
-    """Boot the installed disk image and capture the boot screenshot."""
+    """Boot the installed disk, and capture its login screen and the desktop of the new account."""
     variables = work / "boot-vars.fd"
     shutil.copyfile(vars_template, variables)
     serial = out / "disk-serial.log"
@@ -499,29 +684,39 @@ def boot_disk_and_capture(
         "systemd.extra-unit.e2e-boot-emergency.service": BOOT_EMERGENCY_UNIT,
         "systemd.unit-dropin.graphical.target": "[Unit]\nWants=e2e-boot-check.service\n",
         "systemd.unit-dropin.emergency.target": "[Unit]\nWants=e2e-boot-emergency.service\n",
+        "e2e-boot-guest": BOOT_GUEST_SCRIPT,
     }
     cmd = qemu_base_cmd(code, variables, serial, drives, creds)
 
+    shots = dict(BOOT_STAGES)
+    captured: set[str] = set()
     outcome: tuple[bool, str] | None = None
     with qemu_log.open("w") as qlog:
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=qlog)
         try:
             deadline = time.monotonic() + timeout
-            while time.monotonic() < deadline:
-                lines = [marker_line(ln, BOOT_PREFIX) for ln in serial.read_text(errors="replace").splitlines()]
-                if BOOT_EMERGENCY in lines:
-                    outcome = (False, "installed disk dropped to emergency mode")
-                    break
-                if BOOT_PASS in lines:
-                    capture_screenshot(proc, out / BOOT_SHOT, work, converter)
-                    outcome = (True, "")
-                    break
-                if proc.poll() is not None:
+            while outcome is None and time.monotonic() < deadline:
+                ended = proc.poll() is not None
+                text = serial.read_text(errors="replace")
+                complete = text[: text.rfind("\n") + 1]  # a half-written last line waits
+                for line in (marker_line(ln, BOOT_PREFIX) for ln in complete.splitlines()):
+                    stage = line.removeprefix(f"{BOOT_PREFIX} STAGE ")
+                    if stage in shots and stage != line and stage not in captured:
+                        capture_screenshot(proc, out / shots[stage], work, converter)
+                        captured.add(stage)
+                    elif line == BOOT_EMERGENCY:
+                        outcome = (False, "installed disk dropped to emergency mode")
+                    elif line == BOOT_PASS:
+                        outcome = (True, "")
+                    elif line.startswith(f"{BOOT_FAIL} "):
+                        outcome = (False, line[len(BOOT_FAIL) + 1:])
+                    if outcome is not None:
+                        break
+                if outcome is None and ended:
                     outcome = (False, f"QEMU exited with status {proc.returncode} during disk boot")
-                    break
                 time.sleep(POLL_INTERVAL)
             if outcome is None:
-                outcome = (False, f"installed disk did not reach display manager within {timeout} seconds")
+                outcome = (False, f"installed disk gave no result within {timeout} seconds")
         finally:
             stop_qemu(proc)
 
@@ -532,8 +727,9 @@ def boot_disk_and_capture(
         if tail:
             print(tail, file=sys.stderr)
         raise RuntimeError(f"disk boot failed: {outcome[1]}")
-    if not (out / BOOT_SHOT).is_file():
-        raise RuntimeError(f"missing disk boot screenshot: {BOOT_SHOT}")
+    missing = [fname for stage, fname in BOOT_STAGES if stage not in captured]
+    if missing:
+        raise RuntimeError(f"missing disk boot screenshots: {', '.join(missing)}")
 
 
 def main() -> int:
@@ -541,7 +737,7 @@ def main() -> int:
     parser.add_argument("iso", type=Path, help="Live ISO path")
     parser.add_argument("outdir", type=Path, help="Output directory for screenshots and serial logs")
     parser.add_argument("--timeout", type=int, default=1800, help="Install timeout in seconds (default: 1800)")
-    parser.add_argument("--boot-timeout", type=int, default=300, help="Disk boot timeout in seconds (default: 300)")
+    parser.add_argument("--boot-timeout", type=int, default=600, help="Disk boot timeout in seconds (default: 600)")
     parser.add_argument("--disk", type=Path, help="Path for the installed raw disk (default: temporary file)")
     args = parser.parse_args()
 

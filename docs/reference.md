@@ -130,7 +130,7 @@ to Bluefin itself belong in
 | `build.yml` | pull requests, pushes to main that can change the image or its boot check, daily, by hand | first run: setup; then build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
 | `resume-build.yml` | after a failed build | run the failed jobs again, twice at most |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
-| `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |
+| `build-iso.yml` | after a build on main, by hand | build the [installer ISO](iso.md), boot it, install from it and log in on the installed disk; kept as an Actions artifact for 14 days |
 | `update-test.yml` | daily, pull requests that change the update test, by hand | install an older published image to a virtual disk, update it to `:latest`, restart and check it |
 | `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |

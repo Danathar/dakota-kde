@@ -6,8 +6,9 @@ install it. Installed computers update from `ghcr.io/danathar/dakota-kde:latest`
 No workflow publishes an ISO. Build it on your own computer, or take the test
 ISO from an Actions run of your own repository.
 
-It's [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md),
-so nothing extra gets compiled. x86_64 with UEFI only. If the caches don't
+It's [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md)
+with a KDE Plasma live session (the files in `iso/`), so nothing extra gets
+compiled. x86_64 with UEFI only. If the caches don't
 have Dakota's ISO tools, `just iso` stops with an error instead of building
 them.
 
@@ -36,7 +37,9 @@ updates.
 
 ## Or take it from your own Actions run
 
-After each successful build on `main`, CI makes an ISO and boots it as a test.
+After each successful build on `main`, CI makes an ISO, boots it, installs
+from it to an empty virtual disk and logs in on that disk
+([what the test checks](e2e.md)). Only an ISO that passes is kept.
 Open **Actions → Build the live ISO**, pick the newest green run and download
 `dakota-kde-live-iso` under **Artifacts**. You must be signed in to GitHub. The
 artifact goes away after 14 days; run the workflow by hand for a new one.
@@ -59,7 +62,9 @@ too. Boot the stick in UEFI mode.
 
 ## Install
 
-The installer opens in the live session.
+The stick starts a KDE Plasma live session without a password, and the
+installer opens in it. If you close it, **Install Bluefin** in the application
+menu opens it again.
 
 - **Install** wipes the disk you pick: one EFI partition and one btrfs
   root. No dual boot.
@@ -68,14 +73,22 @@ The installer opens in the live session.
 - Without a TPM, encryption is off by default. You can turn it on with a
   passphrase.
 - An encrypted install gives you a recovery key at the end. Save it.
-- You create your account while it copies. Flatpaks download at the end,
-  or on first boot if you're offline.
+- After you confirm the disk, a form asks for your name, a username and a
+  password. That account is the administrator of the new system. Nothing is
+  erased before you fill it in.
+- Stay in the live session until the installer says it is done, then restart
+  and log in with your account at the SDDM login screen. The live user and its
+  files are removed at that start.
+- Flatpaks download at the end, or on first boot if you're offline.
+- The installer does not ask for a language, time zone or keyboard layout. Set
+  them in System Settings after you log in. The password form uses the live
+  session's keyboard layout.
 
 After the install, `sudo bootc status` shows the image the computer
 follows, and `sudo bootc upgrade` updates it right away.
 
-Some text in the live session and installer says "Bluefin". That comes from
-Dakota.
+CI tests the install without encryption and in a virtual machine only. Some
+text in the live session and installer says "Bluefin". That comes from Dakota.
 
 ## Escape Hatch: a USB stick or a Windows PC
 
