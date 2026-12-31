@@ -62,6 +62,8 @@ to Bluefin's `/etc/containers/policy.json`: images from
 
 ## Switch a computer to the signed image
 
+On a computer that already runs Dakota:
+
 ```sh
 sudo bootc switch --enforce-container-sigpolicy ghcr.io/danathar/dakota-kde:latest
 sudo systemctl reboot

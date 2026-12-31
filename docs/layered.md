@@ -40,7 +40,7 @@ is `localhost/dakota-kde:layered`.
 
 On GitHub, **Build the layered image** does the same on every push to
 `main` that touches the layer, and pushes `ghcr.io/danathar/dakota-kde:layered`
-with a keyless signature. Switch a machine to it:
+with a keyless signature. Switch a computer that already runs Dakota to it:
 
 ```sh
 sudo bootc switch ghcr.io/danathar/dakota-kde:layered
