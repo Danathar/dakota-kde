@@ -72,6 +72,7 @@ jobs:
           bash tests/check-cache.test.sh
           tests/layer.test.sh
           tests/just-bst-args.test.sh
+          tests/docs-section-map.test.sh
           bash tests/mkosi-ddi.test.sh
           bash tests/mkosi-ddi-boot-test.test.sh
           tests/workflow-rules.test.sh
