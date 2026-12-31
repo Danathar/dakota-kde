@@ -91,15 +91,15 @@ has_text "$kcfg" "setcap cap_sys_nice+ep"
 has_text "$kcfg" "kwin_wayland"
 has_text "$kcfg" "pam/security/namespace.conf"
 no_text "$kcfg" "/etc/security/namespace.conf"
-# Qt's module descriptions must not stay in the kernel's module directory
-has_text "$kcfg" "rm -f %{indep-libdir}/modules/*.json"
-# kmscon must not hold the display that SDDM and KWin need
-has_text "$kcfg" "sddm.service.d/kmscon.conf"
-has_text "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" "disable kmsconvt@.service"
-# A text login must remain on the other terminals, in the example and the image
-for preset in \
-    "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" \
-    "$root/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset"; do
+# The next checks cover both the example and the live copy the image uses
+for copy in "$kde" "$root"; do
+    # Qt's module descriptions must not stay in the kernel's module directory
+    has_text "$copy/elements/custom/kde-config.bst" "rm -f %{indep-libdir}/modules/*.json"
+    # kmscon must not hold the display that SDDM and KWin need
+    has_text "$copy/elements/custom/kde-config.bst" "sddm.service.d/kmscon.conf"
+    preset="$copy/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset"
+    has_text "$preset" "disable kmsconvt@.service"
+    # A text login must remain on the other terminals
     has_text "$preset" "enable getty@.service"
 done
 

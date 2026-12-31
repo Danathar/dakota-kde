@@ -16,7 +16,9 @@ That is the goal, and it is not reached yet. The image has a plain KDE Plasma
 desktop with the SDDM login screen in place of GNOME. The Aurora-style setup
 ([#8](https://github.com/Danathar/dakota-kde/issues/8)) and an installer for
 the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
-finished.
+finished. The image also has no program that asks for the administrator
+password and no graphical file manager
+([#54](https://github.com/Danathar/dakota-kde/issues/54)).
 
 > [!WARNING]
 > **This is an experiment.** It tests how far a hive of AI agents can build and
@@ -44,7 +46,9 @@ sudo bootc rollback
 sudo systemctl reboot
 ```
 
-For a new computer, see the [installer ISO](docs/iso.md).
+There is no working installer for the KDE image yet
+([#6](https://github.com/Danathar/dakota-kde/issues/6)). To get it, use
+`bootc switch` from an existing system, as above.
 
 ## How it is built
 
@@ -109,7 +113,7 @@ Learn more: [Hive](https://github.com/hivecommons/hive) ·
 - [tuna-os/bst-image-template](https://github.com/tuna-os/bst-image-template),
   the template this repository was made from.
 - [Tromso](https://github.com/tuna-os/tromso), the source of the KDE Plasma
-  build that this project plans to use.
+  build that this project uses.
 - [KDE](https://kde.org/), who make Plasma.
 - [Aurora](https://getaurora.dev/), whose KDE setup this project aims to follow.
 

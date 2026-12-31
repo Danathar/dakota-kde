@@ -1,5 +1,12 @@
 # Other desktops
 
+> [!NOTE]
+> This repository has already replaced GNOME with KDE Plasma, through
+> [`elements/custom/desktop.bst`](../elements/custom/desktop.bst) and the
+> overrides in [`elements/dakota.bst`](../elements/dakota.bst). GDM is not in
+> its image. The other recipes on this page start from the template's GNOME
+> setup.
+
 Bluefin uses GNOME. You can **add** another desktop as a session next to
 GNOME, or **replace** GNOME Shell and keep the rest of Bluefin. Either way,
 only the new desktop builds; Bluefin's base still comes from the cache.
@@ -480,6 +487,13 @@ The empty stubs `import-deployment-pub-key.bst`, `public-keys.bst` and
 any of them.
 
 ### 5. Turning KDE on, in order
+
+This repository has already done step 1. The live copies are
+[`elements/kde.bst`](../elements/kde.bst), `elements/custom/`,
+`files/kde-config/`, the overrides in
+[`elements/dakota.bst`](../elements/dakota.bst) and the `custom/desktop.bst`
+line in [`elements/custom/deps.bst`](../elements/custom/deps.bst). Do not
+repeat step 1 here, because it would duplicate the override keys.
 
 1. Copy `examples/desktops/kde/.` into your repository, add the four GNOME
    overrides from [the XFCE steps](#steps-xfce-example) under `overrides:` in

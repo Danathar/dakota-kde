@@ -15,8 +15,10 @@ The details the [quick start](../README.md) leaves out.
 
 Bluefin comes in through one junction,
 [`elements/dakota.bst`](../elements/dakota.bst), pinned to a Dakota commit
-that Dakota's CI already built. So about 1,190 of the image's 1,210 elements
-download from Bluefin's cache, and CI only builds what you add. The CI comes
+that Dakota's CI already built. So Dakota's elements download from Bluefin's
+cache, and CI builds what this project adds, including the parts of KDE Plasma
+that no cache has. In the estimate for the switch to KDE, that was 194 of
+1,297 elements. The CI comes
 from [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci), the same pipeline
 as tuna-os's [GNOME](https://github.com/tuna-os/ohio),
 [XFCE](https://github.com/tuna-os/brussels) and
@@ -103,9 +105,14 @@ Dakota's build. These change them:
 - **Your own junction or patches for gnome-build-meta or freedesktop-sdk:**
   the same.
 - **An override in `elements/dakota.bst`:** the replaced element and
-  everything above it rebuild. Near the top of the tree that's minutes. The
-  template has one, `custom/os-release.bst`, which rebuilds the boot layer
-  and the stacks and compiles nothing.
+  everything above it rebuild. Near the top of the tree that's minutes. This
+  project has five: `custom/os-release.bst`, which rebuilds the boot layer
+  and the stacks, and four that take out GNOME by putting
+  `custom/no-gnome-shell.bst` or `custom/nothing.bst` in place of
+  `core/meta-gnome-core-shell.bst` (from gnome-build-meta),
+  `core/meta-gnome-core-apps.bst`, `bluefin/gnome-shell-extensions.bst` and
+  `bluefin/nautilus-python.bst`. Only stacks depend on those four, so none of
+  the five makes anything compile again.
 
 Elements you add in `custom/deps.bst` never change Bluefin's keys. Changes
 to Bluefin itself belong in
@@ -143,7 +150,9 @@ Tick **Allow GitHub Actions to create and approve pull requests** in
 **Settings → Actions → General**, or add a `BOT_TOKEN` secret.
 
 **CI builds for hours, or `just check-cache` lists hundreds of elements.**
-Something changed Bluefin's cache keys. See
+A first build of KDE Plasma, or one after its pin in `elements/kde.bst`
+moves, can take this long and is normal. If Dakota's own elements are listed,
+something changed Bluefin's cache keys. See
 [Keeping the cache working](#keeping-the-cache-working).
 
 **A local build fails with "Insufficient storage quota".**
