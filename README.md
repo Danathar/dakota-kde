@@ -59,9 +59,10 @@ There is no working installer for the KDE image yet
 Most of the image is Dakota's and downloads from Dakota's public cache, so only
 this project's own elements and the image assembly are built here. The image is
 rebuilt every day from the Dakota commit pinned in
-[`elements/dakota.bst`](elements/dakota.bst). A weekly workflow proposes moving
-that pin in a pull request, and newer Dakota changes, including security fixes,
-arrive only when it is merged. See the [reference](docs/reference.md) for
+[`elements/dakota.bst`](elements/dakota.bst). KDE Plasma is pinned the same way
+in [`elements/kde.bst`](elements/kde.bst). Weekly workflows propose moving each
+pin in a pull request, and newer versions, including security fixes, arrive
+only when it is merged. See the [reference](docs/reference.md) for
 building on your own computer and for the workflows.
 
 ## Project status

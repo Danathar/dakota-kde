@@ -122,26 +122,50 @@ for preset in 'local>acme/.github' 'github>acme/renovate-config' 'github>acme/pr
   [ "$(outside_presets "$tmp/renovate.json")" = "$preset" ] || fail "outside preset not found: $preset"
 done
 
-# Renovate has no built-in manager for the bst2 image pins, so renovate.json
-# must match every file that has one, or that pin stops being updated.
-(cd "$root" && git grep -lE 'bst2@sha256:[0-9a-f]{64}' -- Justfile .github/workflows) >"$tmp/bst2-files"
-[ -s "$tmp/bst2-files" ] || fail "no bst2 image pins found"
-python3 -c '
+# Renovate moves the bst2 image pins and the bst-ci pins with managers that
+# renovate.json defines. They must match every pin, or that pin stops being
+# updated.
+commit=$(sed -n 's/^bst_ci_commit := "\([0-9a-f]\{40\}\)"$/\1/p' "$root/Justfile")
+[ -n "$commit" ] || fail "no bst_ci_commit in the Justfile"
+for pin in 'sha256:[0-9a-f]{64}' "$commit"; do
+  (cd "$root" && git grep -lE "$pin" -- Justfile .github/workflows) >"$tmp/pin-files"
+  [ "$(wc -l <"$tmp/pin-files")" -gt 1 ] || fail "no pins found for $pin"
+  python3 -c '
 import json, re, sys
 
-root = sys.argv[1]
+root, pin = sys.argv[1:]
 managers = json.load(open(root + "/renovate.json")).get("customManagers", [])
 for name in sys.stdin.read().split():
     text = open(root + "/" + name).read()
-    pins = len(re.findall(r"bst2@sha256:[0-9a-f]{64}", text))
+    pins = len(re.findall(pin, text))
     found = sum(
-        len(re.findall(match.replace("(?<", "(?P<"), text))
+        bool(re.fullmatch(pin, hit["currentDigest"]))
         for manager in managers
         if any(re.search(p.strip("/"), name) for p in manager["managerFilePatterns"])
         for match in manager["matchStrings"]
+        for hit in re.finditer(match.replace("(?<", "(?P<"), text)
     )
     if found != pins:
-        sys.exit(f"FAIL: Renovate matches {found} of {pins} bst2 image pins in {name}")
-' "$root" <"$tmp/bst2-files"
+        sys.exit(f"FAIL: Renovate matches {found} of {pins} pins of {pin} in {name}")
+' "$root" "$pin" <"$tmp/pin-files"
+done
+
+# Each kind of update has one bot: Dependabot has the GitHub Actions without
+# bst-ci, and Renovate has bst-ci without the GitHub Actions.
+grep -qF 'package-ecosystem: github-actions' "$root/.github/dependabot.yml" ||
+  fail "Dependabot does not update the GitHub Actions"
+grep -qF 'dependency-name: tuna-os/bst-ci' "$root/.github/dependabot.yml" ||
+  fail "Dependabot updates bst-ci too"
+python3 -c '
+import json, sys
+
+rules = json.load(open(sys.argv[1]))["packageRules"]
+off = {"matchManagers": ["github-actions"], "matchDepTypes": ["action", "workflow"], "enabled": False}
+if not any({k: v for k, v in rule.items() if k != "description"} == off for rule in rules):
+    sys.exit("FAIL: Renovate updates the GitHub Actions too")
+' "$root/renovate.json"
+if grep -rlE 'scripts/update-bst-ci\.sh' "$root/.github/workflows"; then
+  fail "a workflow moves the bst-ci pins too"
+fi
 
 echo ok

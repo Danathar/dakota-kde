@@ -25,7 +25,8 @@ setup).
 
 - Stay on Bluefin's cache: keep its options and pin a commit with a green
   build ([why](reference.md#keeping-the-cache-working)).
-- Take updates through pull requests (Dakota, bst-ci, GitHub Actions).
+- Take updates through pull requests (Dakota, KDE Plasma, bst-ci,
+  GitHub Actions).
 - Sign every published image.
 
 ## Roadmap

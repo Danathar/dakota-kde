@@ -7,16 +7,20 @@
   ],
   "packageRules": [
     {
-      "description": "Wait a week before proposing a new release of a GitHub Action, so that a compromised one has time to be found and pulled. Same as the cooldown in .github/dependabot.yml.",
+      "description": "Wait a week before proposing a new release of a tool that a workflow runs, so that a compromised one has time to be found and pulled. Same as the cooldown in .github/dependabot.yml.",
       "matchManagers": [
         "github-actions"
       ],
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "tuna-os/bst-ci is pinned to a commit that .github/workflows/update-bst-ci.yml moves, in the Justfile too.",
-      "matchPackageNames": [
-        "tuna-os/bst-ci{/,}**"
+      "description": "Dependabot updates the GitHub Actions (.github/dependabot.yml). The bst-ci reusable workflows are moved by the custom manager below, together with the Justfile.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "action",
+        "workflow"
       ],
       "enabled": false
     }
@@ -34,6 +38,23 @@
       ],
       "currentValueTemplate": "latest",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "tuna-os/bst-ci, pinned to one commit of its main branch in the Justfile and the workflows. One manager reads every pin, so that they move in one pull request.",
+      "managerFilePatterns": [
+        "/^Justfile$/",
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "tuna-os/bst-ci/\\.github/workflows/[^@\\s]+@(?<currentDigest>[a-f0-9]{40})",
+        "BST_CI_COMMIT: (?<currentDigest>[a-f0-9]{40})",
+        "bst_ci_commit := \"(?<currentDigest>[a-f0-9]{40})\""
+      ],
+      "currentValueTemplate": "main",
+      "depNameTemplate": "tuna-os/bst-ci",
+      "packageNameTemplate": "https://github.com/tuna-os/bst-ci",
+      "datasourceTemplate": "git-refs"
     }
   ]
 }
