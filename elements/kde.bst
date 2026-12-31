@@ -3,7 +3,8 @@
 # replaced with this project's (Dakota's), so NetworkManager, accountsservice
 # and shared libraries have a single copy and come from the cache.
 #
-# To move it to a newer commit: scripts/pin-junction.sh elements/kde.bst
+# Keep this on a commit whose own image build succeeded. `just update-kde` (and
+# the weekly update-kde.yml workflow) moves it to the newest such commit.
 kind: junction
 
 sources:

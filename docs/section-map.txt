@@ -18,7 +18,7 @@
 ## Switch to the image
   prose: unchecked: the published image name, the workflow that publishes it and the switch commands
 ## How it is built
-  prose: unchecked: the daily rebuild, the weekly pin pull request and what builds here
+  prose: unchecked: the daily rebuild, the weekly pin pull requests and what builds here
 ## Project status
   prose: unchecked: what the automatic checks on main prove and do not prove
 ## About this project
@@ -102,7 +102,7 @@
 ## What goes in the layer
   prose: unchecked: the elements listed in layer.bst
 ## Change the base
-  prose: unchecked: the FROM line in layered/Containerfile and Dependabot
+  prose: unchecked: the FROM line in layered/Containerfile and Renovate
 ## Limits
   prose: unchecked: that the layered image is not chunked
 

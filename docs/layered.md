@@ -21,7 +21,7 @@ ghcr.io/tuna-os/ohio@sha256:...     the base (layered/Containerfile)
 | Add files and packages | yes | yes |
 | Remove or replace something in the base | yes (overrides) | no |
 | Change the desktop | yes ([desktops](desktops.md)) | only by picking another base |
-| Updates | weekly Dakota pull request | weekly Dependabot pull request for the base digest |
+| Updates | weekly Dakota pull request | weekly Renovate pull request for the base digest |
 
 Start layered if you only want to add things. Your `elements/custom/` and
 `files/custom/` work in both paths, so you can switch to the normal path
@@ -78,7 +78,7 @@ Dakota's libraries, and the base has to have the same ones.
 ## Change the base
 
 Edit the `FROM` line in `layered/Containerfile`. Keep the tag and the
-digest, so Dependabot can bump the digest when the tag moves:
+digest, so Renovate can bump the digest when the tag moves:
 
 ```dockerfile
 FROM ghcr.io/danathar/dakota-kde:latest@sha256:<digest>

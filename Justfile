@@ -193,7 +193,13 @@ dakota-tools:
 update-dakota:
     scripts/update-dakota.sh
 
-# Needs the gh CLI. Dependabot updates the other GitHub Actions.
+# Needs the gh CLI.
+# Move the KDE junction to the newest Tromso commit whose build passed
+[group('dev')]
+update-kde:
+    scripts/update-kde.sh
+
+# Needs the gh CLI. Renovate does this weekly.
 # Move the tuna-os/bst-ci pins to bst-ci's newest main commit
 [group('dev')]
 update-bst-ci:
