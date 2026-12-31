@@ -76,6 +76,10 @@ building on your own computer and for the workflows.
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
   display manager, show a greeter and get a network. The login screen must be
   SDDM, GNOME Shell must be absent, and a Plasma session must keep running.
+  A new user must get this image's theme, panel and start menu favourites.
+  Kate, KSystemLog, fish and the Plasma browser integration must be there,
+  `ujust` must list this image's commands, and no file may link to Aurora
+  ([details](docs/aurora.md#how-it-is-checked)).
 - After a change reaches `main`, the image is built, linted, installed and booted
   the same way, then pushed and signed. A change that cannot affect the image
   or its boot check does not start that build.
@@ -85,8 +89,9 @@ What they do not prove:
 - That the installer ISO can install the image from a pull request. On a pull
   request the end-to-end workflow runs only the script tests.
 - That updating an installed system works.
-- That each KDE program and setting works. The boot test only checks that a
-  Plasma session starts and stays up.
+- That each KDE program and setting works. The boot test checks the main
+  settings and that some programs are present. It does not open programs, wait
+  for the Flathub installs or run `ujust` commands.
 
 ## About this project
 

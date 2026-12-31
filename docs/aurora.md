@@ -79,6 +79,7 @@ shell is installed, and `open` opens a file or link from bash.
 | `toggle-devmode`, `dx-group` | there is no developer edition of this image |
 | `toggle-iwd`, Fedora changelogs, `rpm-ostree` and `dnf` steps | made for Fedora |
 | `toggle-dinosaurs` | downloads Bluefin's wallpapers with a service that is not here |
+| `powerwash` | Aurora's factory reset. It runs `bootc install reset --experimental`, which has not been tried here |
 | `setup-sunshine` | the program is not in the image |
 | `install-opentabletdriver` | downloads files that nobody checks and installs them as administrator |
 | `toggle-update-notifications` | not known to work with the update program here |

@@ -180,7 +180,7 @@
 ## Goal
   prose: narrative: the aim and the issues that track it
 ## Where it stands
-  prose: unchecked: that deps.bst does not add KDE Plasma
+  prose: unchecked: that deps.bst adds KDE Plasma and the Aurora-style setup
 ## Principles the repository already follows
   prose: unchecked: cache, update and signing practice
 ## Roadmap

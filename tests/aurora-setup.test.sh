@@ -81,8 +81,8 @@ for line in defaults.read_text().splitlines()[1:]:
     app = line.split("=")[1].removesuffix(".desktop")
     assert app in apps | in_image, f"{defaults}: {app} is not installed"
 
-# Every file that replaces one of Bluefin's is declared, and none of them, nor
-# any other file here, is about updates, signing or permissions.
+# Every file declared as replacing one of Bluefin's is shipped, and no file here
+# is about updates, signing or permissions.
 element = (root / "elements/custom/aurora-setup.bst").read_text()
 for path in re.findall(r"^      - (/\S+)$", element, re.M):
     assert (files / path[1:]).is_file(), f"{path} is whitelisted but not shipped"
