@@ -23,6 +23,7 @@ for f in \
     "$kde/files/kde-config/etc/pam.d/kde-smartcard" \
     "$kde/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh" \
     "$kde/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset" \
+    "$kde/files/kde-config/usr/lib/systemd/system/sddm.service.d/kmscon.conf" \
     "$kde/files/kde-config/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals" \
     "$kde/files/kde-config/usr/share/pam/security/namespace.conf"; do
     has_file "$f"
@@ -90,6 +91,31 @@ has_text "$kcfg" "setcap cap_sys_nice+ep"
 has_text "$kcfg" "kwin_wayland"
 has_text "$kcfg" "pam/security/namespace.conf"
 no_text "$kcfg" "/etc/security/namespace.conf"
+# The next checks cover both the example and the live copy the image uses
+for copy in "$kde" "$root"; do
+    # Qt's module descriptions must not stay in the kernel's module directory
+    has_text "$copy/elements/custom/kde-config.bst" "rm -f %{indep-libdir}/modules/*.json"
+    # kmscon must not hold the display that SDDM and KWin need
+    has_text "$copy/elements/custom/kde-config.bst" "sddm.service.d/kmscon.conf"
+    preset="$copy/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset"
+    has_text "$preset" "disable kmsconvt@.service"
+    # A text login must remain on the other terminals
+    has_text "$preset" "enable getty@.service"
+done
+
+# Plasma adds /etc/xdg only to an empty XDG_CONFIG_DIRS, so the profile script
+# must keep it, or administrator settings and locks are ignored
+profile=/usr/share/kde-settings/kde-profile/default/xdg
+# The child sh expands these, not this script
+# shellcheck disable=SC2016
+for env_script in \
+    "$kde/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh" \
+    "$root/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh"; do
+    got=$(env -u XDG_CONFIG_DIRS sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+    [ "$got" = "$profile:/etc/xdg" ] || fail "$env_script drops /etc/xdg: $got"
+    got=$(XDG_CONFIG_DIRS=/opt/xdg sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+    [ "$got" = "$profile:/opt/xdg" ] || fail "$env_script loses the existing value: $got"
+done
 
 # Must not duplicate Bluefin/Dakota-owned files or include Tromso debug/sshd/dracut/flatpak extras
 kcfg_code=$(grep -v '^[[:space:]]*#' "$kcfg")
