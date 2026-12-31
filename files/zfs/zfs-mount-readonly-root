@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+# Mount the ZFS file systems that belong in a new directory directly under /,
+# such as /tank, which is where a pool called tank is mounted unless its owner
+# chose another place. / is read-only on this system, so ZFS cannot create that
+# directory. Use the same path under /var/mnt instead, and leave the pool's
+# settings alone, so that it still mounts at /tank on another system.
+#
+# zfs-mount.service runs this before `zfs mount -a`, which then skips them.
+set -uo pipefail
+
+# Parents come before what is mounted inside them.
+zfs list -H -t filesystem -s mountpoint -o name,mountpoint,canmount,mounted |
+while IFS=$'\t' read -r name mountpoint canmount mounted; do
+    # The last part leaves out "none" and "legacy", and / itself.
+    [[ "$canmount" == on && "$mounted" == no && "$mountpoint" == /?* ]] || continue
+    top=${mountpoint#/}
+    [ ! -e "/${top%%/*}" ] || continue
+    target=/var/mnt$mountpoint
+    echo "$name: mounting at $target, because $mountpoint cannot be created"
+    mkdir -p "$target" && mount -t zfs -o zfsutil "$name" "$target" </dev/null
+done

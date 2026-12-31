@@ -29,3 +29,9 @@ config:
     core/meta-gnome-core-apps.bst: custom/nothing.bst
     bluefin/gnome-shell-extensions.bst: custom/nothing.bst
     bluefin/nautilus-python.bst: custom/nothing.bst
+
+    # The 7.3 long-term kernel with the OpenZFS modules, in place of Dakota's
+    # kernel. The kernel compiles here, and the initramfs and boot layer are
+    # assembled again; nothing else in the image depends on them.
+    freedesktop-sdk.bst:components/linux.bst: custom/linux-lts.bst
+    gnome-build-meta.bst:gnomeos/initramfs/signed-modules.bst: custom/kernel-modules.bst

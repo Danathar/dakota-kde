@@ -155,7 +155,7 @@ jobs:
   multirunner:
     needs: [setup, changes]
     if: needs.setup.outputs.ready == 'true' && needs.changes.outputs.image == 'true'
-    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main  # zizmor: ignore[ref-version-mismatch] pinned to a main commit; update-bst-ci.yml moves it
+    uses: tuna-os/bst-ci/.github/workflows/multirunner-build.yml@259a0db34ce2eb83c7dc692ed27a0d0a5cdc3665  # main  # zizmor: ignore[ref-version-mismatch] pinned to a main commit; Renovate moves it
     permissions:
       contents: read
       packages: write
@@ -352,8 +352,8 @@ jobs:
           sudo chown "$(id -u):$(id -g)" boot-disk/disk.raw
           sync
 
-      - name: Boot it and check the desktop
-        run: scripts/boot-test.py boot-disk/disk.raw boot-test
+      - name: Boot it and check the desktop and ZFS
+        run: scripts/boot-test.py --zfs boot-disk/disk.raw boot-test
 
       - name: Upload the boot screenshots and logs
         if: always()
