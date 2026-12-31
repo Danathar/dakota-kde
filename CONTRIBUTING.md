@@ -44,6 +44,9 @@ These workflows run on pull requests:
 - `pull-request.yml`: lints the `.bst` files, comments with a build estimate,
   runs shellcheck on `scripts/` and `tests/`, and loads each desktop example.
 - `actions-security.yml`: runs zizmor on the workflows.
+- `update-test.yml`: when a pull request changes the update test, updates an
+  older published image in a virtual machine. It does not test the pull
+  request's own image.
 - `e2e.yml`: runs the script tests listed in that file. The ISO install and
   boot run only when the workflow is started by hand.
 - `build-layered.yml`: switched off in the repository's Actions settings (as of

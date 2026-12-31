@@ -124,6 +124,7 @@ to Bluefin itself belong in
 | `resume-build.yml` | after a failed build | run the failed jobs again, twice at most |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `build-iso.yml` | after a build on main, by hand | build and boot-test the [installer ISO](iso.md), kept as an Actions artifact for 14 days |
+| `update-test.yml` | daily, pull requests that change the update test, by hand | install an older published image to a virtual disk, update it to `:latest`, restart and check it |
 | `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |
 | `update-bst-ci.yml` | weekly, by hand | pull request for the newest bst-ci |

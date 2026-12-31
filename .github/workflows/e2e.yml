@@ -76,6 +76,7 @@ jobs:
           bash tests/mkosi-ddi.test.sh
           bash tests/mkosi-ddi-boot-test.test.sh
           tests/workflow-rules.test.sh
+          tests/update-test.test.sh
 
       - name: Check that this repository is set up
         id: setup
