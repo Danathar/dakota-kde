@@ -1,0 +1,12 @@
+# The kernel and OpenZFS versions, which only work as a pair: each OpenZFS
+# release supports kernels up to the Linux-Maximum in its META file.
+# `just update-kernel` (and the weekly update-kernel.yml workflow) moves both
+# to the newest releases of the series that they are on, 7.3 and 2.4. Moving to
+# another series is a change by hand.
+#
+# Used by elements/custom/linux-lts.bst, zfs-modules.bst and zfs.bst.
+variables:
+  linux-version: "7.3.11"
+  linux-sha256: "8113b22d40f3b971283e134e5c666b3ad7f3874d9c1e9bbc0356ca3ff6cfc65e"
+  zfs-version: "2.4.5"
+  zfs-sha256: "d67b9492c4457e0825fe9265e5a5fd4d7563b0d0a75ca91e5bcf9674f1d3dfec"

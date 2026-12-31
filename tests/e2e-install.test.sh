@@ -162,6 +162,9 @@ printf '%s\n' "$@" > "$QEMU_ARGV"
 updating=true
 case "$*" in *snapshot=on*) updating=false ;; esac
 if "$updating"; then cp "$QEMU_ARGV" "$QEMU_ARGV.update"; fi
+# The boots that test ZFS have a second disk.
+zfs=false
+case "$*" in *serial=zfs-scratch*) zfs=true ;; esac
 while [ "$1" != -serial ]; do shift; done
 serial="${2#file:}"
 say() { printf 'boot-test: %s\n' "$@" >> "$serial"; }
@@ -178,10 +181,16 @@ case "$BOOT_MODE:$updating" in
   update-hangs:true) say PASS; wait_for_quit ;;
   update-crashes:true) say PASS; exit 1 ;;
   update-*:true) say 'ok bootc upgrade finishes' PASS; exit 0 ;;
+  zfs-broken:true) say 'FAILED ZFS module loads' FAIL; wait_for_quit ;;
+  zfs-hangs:true) say PASS; wait_for_quit ;;
+  zfs-*:true) say 'ok ZFS pool is created' PASS; exit 0 ;;
 esac
 case "$BOOT_MODE" in
   update-lost) say 'FAILED the running image is the update' FAIL ;;
   update-*) say 'ok the running image is the update' PASS ;;
+  zfs-lost) if "$zfs"; then say 'FAILED ZFS pool is imported after a restart' FAIL; else say PASS; fi ;;
+  zfs-no-desktop) say 'FAILED network is up' FAIL ;;
+  zfs-*) say PASS ;;
   pass) say 'ok network is up' 'SHOT greeter' PASS ;;
   fail) say 'FAILED network is up' 'SHOT greeter' FAIL ;;
   # The first verdict counts, whatever the console prints after it.
@@ -251,6 +260,35 @@ update_must_fail update-hangs "update: no restart within 2 seconds" 2
 update_must_fail update-crashes "update: QEMU exited with status 1"
 update_must_fail update-lost "boot test: FAIL"
 
+# --zfs: the usual boot, one that makes a pool on a second disk and restarts,
+# and one that finds the pool again.
+boot_test zfs-ok 20 --zfs || { cat "$tmp/boot.log"; echo "FAIL: boot-test: working ZFS must pass"; exit 1; }
+for log in serial.log zfs-create/serial.log zfs-check/serial.log; do
+  [ -s "$tmp/boot-zfs-ok/$log" ] || { echo "FAIL: boot-test: no $log with --zfs"; exit 1; }
+done
+for boot in "$tmp/argv.update zfs-create" "$tmp/argv zfs-check"; do
+  read -r argv step <<< "$boot"
+  unit_of "$argv" | grep -x "Environment=BOOT_TEST_STEP=$step" > /dev/null \
+    || { echo "FAIL: boot-test: the guest is not told to run $step"; exit 1; }
+done
+scratch_of() { grep '^if=none,id=scratch,' "$1"; }
+[ "$(scratch_of "$tmp/argv.update")" = "$(scratch_of "$tmp/argv")" ] \
+  || { echo "FAIL: boot-test: the pool's disk is not the same after the restart"; exit 1; }
+boot_test pass
+if scratch_of "$tmp/argv" > /dev/null; then echo "FAIL: boot-test: tests ZFS without --zfs"; exit 1; fi
+
+zfs_must_fail() { # mode, error, timeout
+  if boot_test "$1" "${3:-20}" --zfs; then echo "FAIL: boot-test: mode $1 must fail"; exit 1; fi
+  grep -qxF "ERROR: $2" "$tmp/boot.log" \
+    || { cat "$tmp/boot.log"; echo "FAIL: boot-test: mode $1 must report: $2"; exit 1; }
+}
+zfs_must_fail zfs-no-desktop "boot test: FAIL"
+zfs_must_fail zfs-broken "zfs-create: FAIL"
+zfs_must_fail zfs-hangs "zfs-create: no restart within 2 seconds" 2
+zfs_must_fail zfs-lost "zfs-check: FAIL"
+grep -qE '^ +run: scripts/boot-test\.py --zfs ' "$root/.github/workflows/build.yml" \
+  || { echo "FAIL: the Image gate does not test ZFS"; exit 1; }
+
 # The part of boot-test.py that runs in the guest, with the system it looks at
 # replaced: every check that goes wrong must turn the verdict into FAIL.
 python3 - "$root/scripts/boot-test.py" <<'PY'
@@ -276,15 +314,15 @@ ran = []
 
 
 def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
-          image=OLD, env=None):
+          image=OLD, env=None, outputs=None, data=b""):
     """Run the guest's check and return what it prints."""
     clock = [0.0]
     ran.clear()
 
     def run(cmd, **_):
-        name, out = cmd[0], ""
+        name, out = cmd[0], (outputs or {}).get(" ".join(cmd), "")
         ran.append(" ".join(cmd))
-        failed = name in broken or cmd[-1] in broken
+        failed = name in broken or cmd[-1] in broken or " ".join(cmd) in broken
         if name == "pgrep" and dies_after is not None and clock[0] >= dies_after:
             failed = True
         if name == "loginctl":
@@ -307,7 +345,7 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
             mock.patch.object(time, "monotonic", lambda: clock[0]), \
             mock.patch.object(os, "makedirs"), \
             mock.patch.object(os.path, "exists", lambda p: p in files if p in (PLASMA, GNOME) else real_exists(p)), \
-            mock.patch.object(builtins, "open", mock.mock_open()), \
+            mock.patch.object(builtins, "open", mock.mock_open(read_data=data)), \
             contextlib.redirect_stdout(printed):
         exec(boot_test.GUEST, {"__name__": "__main__"})
     return printed.getvalue().splitlines()
@@ -359,6 +397,41 @@ if not any(line.startswith("boot-test: boot partition after the restart: ") and 
 expect("FAIL", "the running image is the update", env={"BOOT_TEST_UPDATE_TO": NEW}, image=OLD)
 if "bootc upgrade" in ran:
     sys.exit("FAIL: the boot after the update updates again")
+
+# ZFS: a pool is made and the guest restarts, then the pool must be back as it was.
+zfs = {
+    "env": {"BOOT_TEST_STEP": "zfs-create"},
+    "outputs": {"zfs version": "zfs-2.4.5-1\nzfs-kmod-2.4.5-1\n"},
+}
+expect("PASS", **zfs)
+if not any(c.startswith("zpool create ") for c in ran) or ran[-1] != "systemctl reboot":
+    sys.exit("FAIL: the guest does not make a pool and restart: " + "; ".join(ran))
+for failed, system in {
+    "ZFS module loads": {"broken": {"modprobe"}},
+    "ZFS commands and module are the same version": {"outputs": {"zfs version": "zfs-2.4.5-1\nzfs-kmod-2.4.4-1\n"}},
+    "ZFS pool is created": {"broken": {"/dev/disk/by-id/virtio-zfs-scratch"}},
+    "ZFS file system is created": {"broken": {"boottest/data"}},
+    "ZFS pool is written": {"broken": {"zpool sync boottest"}},
+}.items():
+    expect("FAIL", failed, **{**zfs, **system})
+    if "systemctl reboot" in ran:
+        sys.exit(f"FAIL: the guest restarts after a failed check: {failed}")
+
+HEALTH = "zpool list -H -o health boottest"
+STATUS = "zpool status -x boottest"
+FEATURE = "zpool get -H -o value feature@zstd_compress boottest"
+good = {HEALTH: "ONLINE\n", STATUS: "pool 'boottest' is healthy\n", FEATURE: "disabled\n"}
+zfs = {"env": {"BOOT_TEST_STEP": "zfs-check"}, "outputs": good, "data": bytes(range(256)) * 32768}
+expect("PASS", **zfs)
+for failed, system in {
+    "ZFS pool is imported after a restart": {"outputs": {**good, HEALTH: ""}},
+    "ZFS pool passes a scrub": {"outputs": {**good, STATUS: "state: DEGRADED\n"}},
+    "ZFS pool was not upgraded": {"outputs": {**good, FEATURE: "enabled\n"}},
+}.items():
+    expect("FAIL", failed, **{**zfs, **system})
+lines = guest(**{**zfs, "data": b"other"})
+if sum("is mounted with its data" in line for line in lines if "FAILED" in line) != 2 or lines[-1] != "boot-test: FAIL":
+    sys.exit("FAIL: the guest accepts changed data:\n" + "\n".join(lines))
 
 with mock.patch.object(boot_test, "GUEST", boot_test.GUEST.replace("    results = []\n", "    raise OSError\n")):
     if guest()[-1] != "boot-test: FAIL":

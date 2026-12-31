@@ -12,6 +12,7 @@ account settings.
 | Update an installed system | daily 14:00 |
 | nightly-compliance | daily 04:30 |
 | Update Dakota | Mondays 06:00 |
+| Update the kernel and ZFS | Wednesdays 06:00 |
 | agent-audit | Mondays 07:00 |
 | Update bst-ci | Tuesdays 06:00 |
 

@@ -28,4 +28,6 @@ KDE Plasma in place of GNOME; check `elements/` for how far that has got.
 - Keep the bst-ci commit the same in `Justfile` and the workflows.
   `just update-bst-ci` moves it.
 - GitHub Actions are pinned by commit SHA.
+- The kernel stays on 7.3 and OpenZFS on a release that supports it. Move both
+  with `just update-kernel` (`include/kernel.yml`).
 - Never commit a private signing key (`docs/signing.md`).

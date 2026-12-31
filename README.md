@@ -54,6 +54,26 @@ There is no working installer for the KDE image yet
 ([#6](https://github.com/Danathar/dakota-kde/issues/6)). To get it, use
 `bootc switch` from an existing system, as above.
 
+## ZFS
+
+The image has [OpenZFS](https://openzfs.org/) built in. `zpool` and `zfs` work
+with nothing to install. To use a pool that you already have, import it once:
+
+```sh
+sudo zpool import <pool>
+```
+
+From then on it is imported and mounted every time the computer starts. Nothing
+in the image runs `zpool upgrade`, so another system can still use the pool.
+
+The top of the file system is read-only here, so a pool that belongs at `/tank`
+is mounted at `/var/mnt/tank` instead, from the next start. `zpool import` and
+`zpool create` say that they cannot create `/tank`, but the pool is there. For a
+new pool, choose the place yourself: `sudo zpool create -m /var/mnt/tank tank
+<disk>`.
+
+Starting the computer itself from ZFS is not supported.
+
 ## How it is built
 
 Most of the image is Dakota's and downloads from Dakota's public cache, so only
@@ -79,6 +99,8 @@ building on your own computer and for the workflows.
 - After a change reaches `main`, the image is built, linted, installed and booted
   the same way, then pushed and signed. A change that cannot affect the image
   or its boot check does not start that build.
+- In both cases a ZFS pool is made on a second virtual disk. After a restart it
+  must be imported and mounted, with its data intact.
 
 What they do not prove:
 

@@ -10,6 +10,8 @@ depends:
   - custom/files.bst
   # KDE Plasma with the SDDM login screen.
   - custom/desktop.bst
+  # OpenZFS. Its kernel modules come with the kernel (custom/kernel-modules.bst).
+  - custom/zfs.bst
 
   # Examples. Uncomment a line to add the package.
   # - freedesktop-sdk.bst:components/nano.bst

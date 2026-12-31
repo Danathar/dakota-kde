@@ -199,6 +199,12 @@ update-dakota:
 update-bst-ci:
     scripts/update-bst-ci.sh
 
+# Stays on the series in include/kernel.yml. Needs the gh CLI.
+# Move the kernel and OpenZFS to their newest point releases
+[group('dev')]
+update-kernel:
+    scripts/update-kernel.sh
+
 # ── Test ──────────────────────────────────────────────────────────────
 # Lint the exported image with bootc's own checks
 [group('test')]

@@ -17,6 +17,8 @@
 [README.md]
 ## Switch to the image
   prose: unchecked: the published image name, the workflow that publishes it and the switch commands
+## ZFS
+  prose: unchecked: that pools come back at startup and where they are mounted; boot-test.py checks the image, not this page
 ## How it is built
   prose: unchecked: the daily rebuild, the weekly pin pull request and what builds here
 ## Project status
@@ -127,6 +129,8 @@
   prose: unchecked: the update workflows' schedules, tokens and settings
 ## Keeping the cache working
   prose: unchecked: which changes move Bluefin's cache keys
+## The kernel and ZFS
+  prose: unchecked: the pinned series, how it moves and how pools are imported; the tests read the files, not this page
 ## Workflows
   prose: unchecked: what each workflow runs on and does
 ## Troubleshooting
