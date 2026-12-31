@@ -1,0 +1,87 @@
+name: Update an installed system
+
+# build.yml tests each image with a fresh install. This tests what computers
+# that already run the system do: it installs the newest older published image
+# to a virtual disk, runs `bootc upgrade` in it, restarts it and checks that
+# the published image runs and its desktop works (scripts/update-test.sh).
+#
+# The "cannot update" job shows that the test can fail. It installs a system
+# that follows a fixed digest, and passes only if the test notices.
+#
+# It looks at published images, so it is not part of "Image gate". A pull
+# request runs it only when it changes the test. It uses no secret.
+
+on:
+  schedule:
+    # After the daily build.yml run, which starts at 10:00.
+    - cron: '0 14 * * *'
+  pull_request:
+    paths:
+      - scripts/update-test.sh
+      - scripts/boot-test.py
+      - scripts/e2e-install.py
+      - .github/workflows/update-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  update:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gets the update
+            artifact: update-test-normal
+            option: ''
+          - name: cannot update
+            artifact: update-test-cannot-update
+            option: --follow-digest
+    steps:
+      # As in build.yml, so that the install runs with the same podman. Before
+      # the disk cleanup, which breaks the apt upgrade.
+      - name: Upgrade podman
+        uses: projectbluefin/actions/bootc-build/setup-runner@d30de6681b419e9af68bd7d033198963f6d9c2d3 # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
+        with:
+          storage-backend: none
+          update-podman: true
+
+      - name: Free disk space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+          swap-storage: true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo jq qemu-system-x86 qemu-utils ovmf imagemagick
+          sudo chmod 666 /dev/kvm
+
+      - name: Install an older image, update it and check the desktop
+        env:
+          OPTION: ${{ matrix.option }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+          scripts/update-test.sh "$image" boot-test ${OPTION:+"$OPTION"}
+
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: boot-test/
+          retention-days: 14
+          if-no-files-found: ignore

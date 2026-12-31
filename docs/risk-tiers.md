@@ -29,6 +29,7 @@ the ruleset requires none of them.
 | --- | --- |
 | Any pull request | `Check a pull request`, `actions-security`, `End-to-end screenshots` (script tests only), `Build the image` (reports `Image gate`) |
 | Pull request touching `elements/`, `files/`, `patches/`, `include/`, `plugins/`, `project.conf`, `buildstream-ci.conf`, `Justfile`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `build.yml` | `Build the image` also builds the image and boots it. The image is not published, but a pull request from a branch in this repository can still write build caches to GHCR |
+| Pull request touching `scripts/update-test.sh`, `scripts/boot-test.py`, `scripts/e2e-install.py` or `update-test.yml` | `Update an installed system` also updates an older published image in a virtual machine. It does not test the pull request's own image |
 | Pull request touching `layered/`, `elements/layered/`, `elements/custom/`, `files/custom/` or `build-layered.yml` | nothing from `Build the layered image`, which is switched off. Paths under `elements/` and `files/` still get the image build in the row above |
 | Push to `main` touching anything other than `.md` files | `Build the image`, which publishes the image |
 | Push to `main` touching the layered paths above | nothing from `Build the layered image`, which is switched off, so `:layered` is not published |

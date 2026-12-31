@@ -158,6 +158,10 @@ cat > "$tmp/qemu-boot" <<'Q'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$@" > "$QEMU_ARGV"
+# Only the boot that installs an update may write to the disk.
+updating=true
+case "$*" in *snapshot=on*) updating=false ;; esac
+if "$updating"; then cp "$QEMU_ARGV" "$QEMU_ARGV.update"; fi
 while [ "$1" != -serial ]; do shift; done
 serial="${2#file:}"
 say() { printf 'boot-test: %s\n' "$@" >> "$serial"; }
@@ -169,7 +173,15 @@ wait_for_quit() {
     esac
   done
 }
+case "$BOOT_MODE:$updating" in
+  update-fails:true) say FAIL; wait_for_quit ;;
+  update-hangs:true) say PASS; wait_for_quit ;;
+  update-crashes:true) say PASS; exit 1 ;;
+  update-*:true) say 'ok bootc upgrade finishes' PASS; exit 0 ;;
+esac
 case "$BOOT_MODE" in
+  update-lost) say 'FAILED the running image is the update' FAIL ;;
+  update-*) say 'ok the running image is the update' PASS ;;
   pass) say 'ok network is up' 'SHOT greeter' PASS ;;
   fail) say 'FAILED network is up' 'SHOT greeter' FAIL ;;
   # The first verdict counts, whatever the console prints after it.
@@ -188,7 +200,7 @@ chmod +x "$tmp/qemu-boot"
 boot_test() {
   BOOT_MODE="$1" QEMU_ARGV="$tmp/argv" QEMU="$tmp/qemu-boot" \
     OVMF_CODE="$tmp/code.fd" OVMF_VARS="$tmp/vars.fd" \
-    python3 "$root/scripts/boot-test.py" "$tmp/disk.raw" "$tmp/boot-$1" --timeout "${2:-20}" \
+    python3 "$root/scripts/boot-test.py" "$tmp/disk.raw" "$tmp/boot-$1" --timeout "${2:-20}" "${@:3}" \
     > "$tmp/boot.log" 2>&1
 }
 
@@ -209,6 +221,36 @@ boot_must_fail exits "QEMU exited with status 0"
 boot_must_fail silent "no result within 1 seconds" 1
 boot_must_fail almost "no result within 1 seconds" 1
 
+# --update-to: a boot that updates the disk and restarts, then the usual boot.
+digest="sha256:$(printf '%064d' 1)"
+boot_test update-ok 20 --update-to "$digest" \
+  || { cat "$tmp/boot.log"; echo "FAIL: boot-test: a good update must pass"; exit 1; }
+[ -s "$tmp/boot-update-ok/update/serial.log" ] || { echo "FAIL: boot-test: no log of the update"; exit 1; }
+grep -q "snapshot=on,file=$tmp/disk.raw$" "$tmp/argv" \
+  || { echo "FAIL: boot-test: the boot after the update can write to the disk"; exit 1; }
+unit_of() { # the check's unit, from a QEMU command line
+  sed -n 's/.*systemd\.extra-unit\.boot-test\.service=//p' "$1" | base64 -d
+}
+for argv in "$tmp/argv.update" "$tmp/argv"; do
+  unit_of "$argv" | grep -x "Environment=BOOT_TEST_UPDATE_TO=$digest" > /dev/null \
+    || { echo "FAIL: boot-test: the guest is not told which image to expect"; exit 1; }
+done
+unit_of "$tmp/argv.update" | grep -x 'Environment=BOOT_TEST_STEP=update' > /dev/null \
+  || { echo "FAIL: boot-test: the first boot does not update"; exit 1; }
+if unit_of "$tmp/argv" | grep BOOT_TEST_STEP > /dev/null; then
+  echo "FAIL: boot-test: the second boot updates again"; exit 1
+fi
+
+update_must_fail() { # mode, error, timeout
+  if boot_test "$1" "${3:-20}" --update-to "$digest"; then echo "FAIL: boot-test: mode $1 must fail"; exit 1; fi
+  grep -qxF "ERROR: $2" "$tmp/boot.log" \
+    || { cat "$tmp/boot.log"; echo "FAIL: boot-test: mode $1 must report: $2"; exit 1; }
+}
+update_must_fail update-fails "update: FAIL"
+update_must_fail update-hangs "update: no restart within 2 seconds" 2
+update_must_fail update-crashes "update: QEMU exited with status 1"
+update_must_fail update-lost "boot test: FAIL"
+
 # The part of boot-test.py that runs in the guest, with the system it looks at
 # replaced: every check that goes wrong must turn the verdict into FAIL.
 python3 - "$root/scripts/boot-test.py" <<'PY'
@@ -216,6 +258,7 @@ import builtins
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -227,15 +270,20 @@ boot_test = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(boot_test)
 
 PLASMA, GNOME = "/usr/bin/plasmashell", "/usr/bin/gnome-shell"
+OLD, NEW = "sha256:old", "sha256:new"
 real_exists = os.path.exists
+ran = []
 
 
-def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None):
+def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
+          image=OLD, env=None):
     """Run the guest's check and return what it prints."""
     clock = [0.0]
+    ran.clear()
 
     def run(cmd, **_):
         name, out = cmd[0], ""
+        ran.append(" ".join(cmd))
         failed = name in broken or cmd[-1] in broken
         if name == "pgrep" and dies_after is not None and clock[0] >= dies_after:
             failed = True
@@ -243,13 +291,18 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None)
             out = f"1 1000 user {seat} tty1\n"
         elif cmd[:2] == ("systemctl", "show"):
             out = dm + "\n"
+        elif cmd[:2] == ("bootc", "status"):
+            out = json.dumps({"status": {"booted": {"image": {"imageDigest": image}}}})
+        elif name == "lsblk":
+            out = "/dev/vda\n/dev/vda1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b\n"
         return subprocess.CompletedProcess(cmd, int(failed), out, "")
 
     def sleep(seconds):
         clock[0] += seconds
 
     printed = io.StringIO()
-    with mock.patch.object(subprocess, "run", run), \
+    with mock.patch.dict(os.environ, env or {}), \
+            mock.patch.object(subprocess, "run", run), \
             mock.patch.object(time, "sleep", sleep), \
             mock.patch.object(time, "monotonic", lambda: clock[0]), \
             mock.patch.object(os, "makedirs"), \
@@ -281,6 +334,29 @@ for part in ("plasmashell", "kwin_wayland"):
     lines = guest(files={PLASMA}, broken={part})
     if "boot-test: FAILED Plasma session starts" not in lines or lines[-1] != "boot-test: FAIL":
         sys.exit(f"FAIL: guest check passes without {part}:\n" + "\n".join(lines))
+
+# An update: it must finish, restart the guest, and be what runs afterwards.
+updating = {"BOOT_TEST_UPDATE_TO": NEW, "BOOT_TEST_STEP": "update"}
+expect("PASS", env=updating)
+if "bootc upgrade" not in ran or ran[-1] != "systemctl reboot":
+    sys.exit("FAIL: the guest does not update and restart: " + "; ".join(ran))
+lines = guest(env=updating)
+for when in ("before", "after"):
+    if not any(line.startswith(f"boot-test: boot partition {when} the update: ") and line.endswith(" MiB free") for line in lines):
+        sys.exit(f"FAIL: no free space of the boot partition {when} the update:\n" + "\n".join(lines))
+for failed, system in {
+    "the installed image is not the update yet": {"image": NEW},
+    "network is up": {"broken": {"nm-online"}},
+    "bootc upgrade finishes": {"broken": {"upgrade"}},
+}.items():
+    expect("FAIL", failed, env=updating, **system)
+    if "systemctl reboot" in ran:
+        sys.exit(f"FAIL: the guest restarts after a failed check: {failed}")
+expect("PASS", env={"BOOT_TEST_UPDATE_TO": NEW}, image=NEW)
+expect("FAIL", "the running image is the update", env={"BOOT_TEST_UPDATE_TO": NEW}, image=OLD)
+if "bootc upgrade" in ran:
+    sys.exit("FAIL: the boot after the update updates again")
+
 with mock.patch.object(boot_test, "GUEST", boot_test.GUEST.replace("    results = []\n", "    raise OSError\n")):
     if guest()[-1] != "boot-test: FAIL":
         sys.exit("FAIL: a guest check that crashes must fail")
