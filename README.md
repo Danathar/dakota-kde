@@ -29,7 +29,11 @@ The image is published as `ghcr.io/danathar/dakota-kde:latest` by the
 [Build the image](https://github.com/Danathar/dakota-kde/actions/workflows/build.yml)
 workflow.
 
-On a computer that runs Bluefin, Aurora, Bazzite or another bootc system:
+Dakota does not support switching to it from another system. Computers that run
+Bluefin, Aurora, Bazzite or anything else need a clean install from the
+[installer ISO](docs/iso.md), which erases the disk.
+
+On a computer that already runs Dakota:
 
 ```sh
 sudo bootc switch ghcr.io/danathar/dakota-kde:latest
