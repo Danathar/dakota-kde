@@ -353,6 +353,9 @@ for failed, system in {
     if "systemctl reboot" in ran:
         sys.exit(f"FAIL: the guest restarts after a failed check: {failed}")
 expect("PASS", env={"BOOT_TEST_UPDATE_TO": NEW}, image=NEW)
+lines = guest(env={"BOOT_TEST_UPDATE_TO": NEW}, image=NEW)
+if not any(line.startswith("boot-test: boot partition after the restart: ") and line.endswith(" MiB free") for line in lines):
+    sys.exit("FAIL: no free space of the boot partition after the restart:\n" + "\n".join(lines))
 expect("FAIL", "the running image is the update", env={"BOOT_TEST_UPDATE_TO": NEW}, image=OLD)
 if "bootc upgrade" in ran:
     sys.exit("FAIL: the boot after the update updates again")

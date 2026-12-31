@@ -44,7 +44,9 @@ has failed. Runs for pull requests from forks are not retried.
   not get updates, or may not start after one. Read the `boot-test:` lines in
   the log: they name the check that failed. If the log says that `:latest`
   moved during the test, run it again. If only the `cannot update` job failed,
-  the test itself no longer notices a system that cannot update.
+  read its `ERROR:` line. `the test passed a system that cannot update` means
+  that the test itself no longer notices one. Anything else there, such as a
+  registry, network or boot problem, is not that: run the job again.
 - **End-to-end fails before installing.** It installs the image that `main`
   published. Check that **Build the image** has succeeded.
 - **Update bst-ci only warns.** It needs the `BOT_TOKEN` secret

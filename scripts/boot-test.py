@@ -121,6 +121,9 @@ def main():
         digest = booted_digest()
         say("running image is " + digest)
         results.append(check("the running image is the update", digest == UPDATE_TO))
+        # bootc puts the update in place during shutdown, after the figures of
+        # the first boot were taken.
+        say("boot partition after the restart: " + boot_space())
     dm = "display-manager.service"
     results.append(check("display manager is active", wait(120, lambda: ok("systemctl", "is-active", "-q", dm))))
     results.append(check("greeter is on the screen", wait(90, lambda: bool(seat_users()))))
