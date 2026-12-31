@@ -1,0 +1,175 @@
+# Docs section map: every section of README.md and the pages in docs/, and
+# whether a test reads it.
+#
+# A page is listed as [path]. Under it comes every ## and ### heading of that
+# page, written exactly as the page writes it, each followed by one indented line:
+#
+#   joined: tests/<file>   that test reads what this section states
+#   prose: <reason>        no test reads it, and why, or what is left unchecked
+#
+# "prose: unchecked:" marks a section that states facts about the repository or
+# its automation that no test reads. "prose: narrative:" marks one that does not.
+#
+# tests/docs-section-map.test.sh fails when a heading has no row, a row has no
+# heading, a page has no block, or a joined: test does not name the page. It
+# does not prove any sentence true.
+
+[README.md]
+## Switch to the image
+  prose: unchecked: the published image name, the workflow that publishes it and the switch commands
+## How it is built
+  prose: unchecked: the daily rebuild, the weekly pin pull request and what builds here
+## Project status
+  prose: unchecked: what the automatic checks on main prove and do not prove
+## About this project
+  prose: narrative: a notice that the project is made with directed AI
+## Maintained with Hive (ACMM L6)
+  prose: unchecked: what the ruleset on main requires and when Image gate passes
+## Credits
+  prose: narrative: upstream projects and where to ask questions
+## License
+  prose: narrative: licence terms
+
+[docs/agent-tasks/README.md]
+
+[docs/ddi.md]
+## Build the example
+  prose: unchecked: the build script, the DDI workflow and the sysupdate dry-run test; the DDI tests read the example, not this page
+## Choose bootc or DDI
+  prose: unchecked: how each path updates, is signed and is installed
+
+[docs/desktops.md]
+## Add a session next to GNOME
+  prose: unchecked: the niri example files and build steps
+## Replace GNOME
+  prose: narrative: a parent heading with no text of its own
+### Where GNOME lives in Bluefin
+  prose: unchecked: the four elements that make up GNOME
+### Steps (XFCE example)
+  prose: unchecked: the XFCE example files and overrides
+### Junction notes
+  prose: unchecked: what scripts/pin-junction.sh does; its test reads the script, not this page
+### The login screen
+  prose: unchecked: what the example keeps for the login screen
+### The first user
+  prose: narrative: advice about creating the first account
+### When Dakota updates
+  prose: unchecked: what bst reports when an overridden element is renamed
+### Without touching dakota.bst
+  prose: unchecked: what the explicit-base example replaces
+## Tuna Desktop
+  prose: unchecked: the tuna-desktop example files and settings
+## KDE Plasma, COSMIC and Pantheon
+  prose: unchecked: what each example contains and how far it has been checked
+## KDE Plasma: what a working image needs
+  prose: unchecked: the pinned Tromso commit and the elements the KDE example ships
+### 1. Packages
+  prose: unchecked: which element of the KDE example supplies each need
+### 2. A working greeter and session
+  joined: tests/kde-example.test.sh
+### 3. ISO and installer
+  prose: narrative: Tromso's installer pieces, which the page says are not compared with this repository
+### 4. What a minimal KDE option leaves out
+  prose: narrative: which Tromso extras to keep or drop
+### 5. Turning KDE on, in order
+  prose: unchecked: the overrides and dependencies that turn the KDE example on
+### Remaining gaps
+  prose: unchecked: what has not been verified, and the compression setting in image-base.bst
+## Related repositories
+  prose: narrative: other projects' images
+
+[docs/e2e.md]
+## In GitHub Actions
+  prose: unchecked: what e2e.yml and build.yml run on a pull request and by hand
+
+[docs/iso.md]
+## Build it on your own computer
+  prose: unchecked: the tools needed and the just recipes
+## Or take it from your own Actions run
+  prose: unchecked: what the ISO workflow does and how long its artifact is kept; iso-not-published.test.sh only refuses wording that offers a published ISO
+## Write it to a USB stick
+  prose: narrative: how to write the file to a stick
+## Install
+  prose: unchecked: what the installer does to a disk, which comes from Dakota
+## Escape Hatch: a USB stick or a Windows PC
+  prose: unchecked: that build.yml signs every build on main; the rest describes another project's tool
+
+[docs/layered.md]
+## Which path to use
+  prose: unchecked: how each path is built and updated
+## Build it
+  prose: unchecked: what just build-layered and the layered workflow do
+## What goes in the layer
+  prose: unchecked: the elements listed in layer.bst
+## Change the base
+  prose: unchecked: the FROM line in layered/Containerfile and Dependabot
+## Limits
+  prose: unchecked: that the layered image is not chunked
+
+[docs/metrics.md]
+## Measure
+  prose: narrative: how to work out the acceptance rate
+## Where to see the numbers
+  prose: unchecked: that no script or workflow computes the rate
+
+[docs/quality.md]
+
+[docs/reference.md]
+## How it works
+  prose: unchecked: the pinned junction and what scripts/setup.sh writes; setup.test.sh reads the script, not this page
+## Files
+  prose: unchecked: the layout of elements/ and files/
+## A program built from source
+  prose: unchecked: the steps to add an element
+## Building on your own computer
+  prose: unchecked: the just recipes and what a build needs
+## Updates
+  prose: unchecked: the update workflows' schedules, tokens and settings
+## Keeping the cache working
+  prose: unchecked: which changes move Bluefin's cache keys
+## Workflows
+  prose: unchecked: what each workflow runs on and does
+## Troubleshooting
+  prose: unchecked: error messages and the settings that fix them
+
+[docs/reflections/README.md]
+
+[docs/review-rubric.md]
+## CI
+  prose: unchecked: which checks run on a pull request and which are switched off
+## Reading the change
+  prose: unchecked: pins and rules a reviewer checks by eye
+
+[docs/risk-tiers.md]
+## Rules for `main`
+  prose: unchecked: the protect main ruleset
+## What differs by path
+  prose: unchecked: which workflows run for which paths
+
+[docs/runbook/README.md]
+## Scheduled runs
+  prose: unchecked: the workflow schedules
+## When something fails
+  prose: unchecked: the build log artifact and the retry workflow
+## Specific cases
+  prose: unchecked: recovery steps that depend on workflow and ruleset behaviour
+
+[docs/signing.md]
+## Set it up
+  prose: unchecked: the secret names, the signing element and the build step
+## Switch a computer to the signed image
+  prose: unchecked: the policy a computer enforces
+## Changing the key
+  prose: unchecked: the two-build key change
+
+[docs/strategy.md]
+## What this repository is
+  prose: narrative: what the project is
+## Goal
+  prose: narrative: the aim and the issues that track it
+## Where it stands
+  prose: unchecked: that deps.bst does not add KDE Plasma
+## Principles the repository already follows
+  prose: unchecked: cache, update and signing practice
+## Roadmap
+  prose: narrative: that no roadmap is written down
