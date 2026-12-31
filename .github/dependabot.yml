@@ -1,7 +1,8 @@
 # Keeps the GitHub Actions in .github/workflows/ up to date. They are pinned
 # by commit SHA with the version in a comment; Dependabot bumps both and
-# opens one grouped pull request a week. The tuna-os/bst-ci pins follow its
-# main branch instead, so .github/workflows/update-bst-ci.yml moves those.
+# opens one grouped pull request a week. Renovate (renovate.json) leaves them
+# alone. It moves the tuna-os/bst-ci pins, which follow that repository's main
+# branch and are in the Justfile too.
 version: 2
 updates:
   - package-ecosystem: github-actions

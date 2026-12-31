@@ -2,7 +2,7 @@
 # layer copied on top. See docs/layered.md.
 #
 # `just build-layered` and .github/workflows/build-layered.yml build it.
-# Dependabot (.github/dependabot.yml) opens a pull request when the tag's
+# Renovate (renovate.json) opens a pull request when the tag's
 # digest changes, so the base only moves when you merge.
 #
 # The base must be built from the same Dakota as elements/dakota.bst, or

@@ -1,0 +1,67 @@
+name: Update the kernel and ZFS
+
+# Weekly: move include/kernel.yml to the newest 7.3 kernel and the newest
+# OpenZFS 2.4 release, and open a pull request that merges itself once its image
+# has built, booted and kept a ZFS pool over a restart. It works like
+# update-dakota.yml, which explains the BOT_TOKEN secret.
+
+on:
+  schedule:
+    - cron: '0 6 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write # start the build on the update branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Move the versions
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out=$(scripts/update-kernel.sh)
+          echo "$out"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "summary=${out#update-kernel: }" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git switch -c auto/update-kernel
+          git commit -qam "chore: update the kernel and ZFS (${SUMMARY})"
+          git push -f origin auto/update-kernel
+          body="Moves include/kernel.yml to the newest releases of the pinned series: ${SUMMARY}."
+          gh pr view auto/update-kernel --json state -q .state 2>/dev/null | grep -q OPEN \
+            || gh pr create --head auto/update-kernel --title "chore: update the kernel and ZFS" --body "$body" \
+            || {
+              echo "::error::Couldn't open the pull request. In Settings, Actions, General, tick \"Allow GitHub Actions to create and approve pull requests\" and save, or add a BOT_TOKEN secret. The update is on the auto/update-kernel branch."
+              exit 1
+            }
+          # A pull request opened with GITHUB_TOKEN starts no workflows, but a
+          # dispatch does. Its "Image gate" lands on the same commit, and the
+          # pull request merges itself once that image has built and booted.
+          gh workflow run build.yml --ref auto/update-kernel
+          gh pr merge auto/update-kernel --auto --squash

@@ -10,7 +10,7 @@ merged / (merged + closed without merging)
 
 Open pull requests are not counted. Count over a stated period, for example
 the last 30 days, and count automated update pull requests (Dependabot,
-Update Dakota, Update bst-ci) separately from the rest.
+Renovate, Update Dakota, Update KDE) separately from the rest.
 
 ## Where to see the numbers
 

@@ -29,6 +29,7 @@ DDI workflow (**Build and boot the DDI example**) is also switched off.
   ([why](reference.md#keeping-the-cache-working)).
 - `elements/dakota.bst` still points at a Dakota commit with a green build.
   It was not moved with `bst source track`.
+- `elements/kde.bst` still points at a Tromso commit with a green build.
 - `elements/oci/` is left alone unless the change is about image assembly.
 - The `BST2_IMAGE` pins in the `Justfile` and the workflows stay equal, and
   so do the bst-ci commit pins.
