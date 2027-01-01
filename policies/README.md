@@ -14,6 +14,14 @@ request that can change the image, it passes only if the image built,
 installed to a virtual disk and booted (`scripts/boot-test.py`). On other
 pull requests it passes without a build.
 
+`.github/rulesets/main.json` is a copy of that ruleset, as read on
+2027-01-01, so that a later change to the setting can be noticed. Editing
+the file changes nothing on GitHub: a repository admin applies it with
+`gh api --method PUT repos/Danathar/dakota-kde/rulesets/30913104 --input .github/rulesets/main.json`.
+It leaves out the list of who may bypass the rules, which only an admin can
+read. `tests/workflow-rules.test.sh` checks that every check it requires is
+a job that runs on every pull request.
+
 The workflows below also run on every pull request. The ruleset does not
 require their checks by name.
 
