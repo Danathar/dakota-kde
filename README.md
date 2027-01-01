@@ -110,7 +110,6 @@ What they do not prove:
 
 - That the installer ISO can install the image from a pull request. The ISO is
   tested with the image that `main` published.
-- That updating an installed system works.
 - That each KDE program and setting works. The boot test checks the main
   settings and that some programs are present. It does not type a password into
   the prompt, open a folder in the file manager, wait for the Flathub installs
