@@ -2,8 +2,9 @@
 # Rules that the workflow files must keep: build.yml's two lists of files that
 # can change the image agree, unmerged work from this repository has build
 # caches of its own, the boot check's disk has its space reserved, no
-# workflow that runs after build.yml acts on a fork's run, and a failed or
-# cancelled build does not cancel a running ISO build.
+# workflow that runs after build.yml acts on a fork's run, a failed or
+# cancelled build does not cancel a running ISO build, and the ISO workflow's
+# uploads from its hidden folder find their files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -104,5 +105,42 @@ grep -qF "(github.event.workflow_run.conclusion || 'success') == 'success' && 'b
 cleanup=$(grep -A1 -F -- '- name: Free disk space' .github/workflows/e2e.yml) || fail "e2e.yml has no disk cleanup"
 [[ "$cleanup" == *"if: steps.setup.outputs.ready == 'true' && steps.installer.outputs.test == 'true'" ]] \
     || fail "e2e.yml frees disk space in runs that build no ISO"
+
+# upload-artifact skips hidden folders, such as .build-iso, unless told
+# otherwise, and by default only warns when that leaves it nothing to upload.
+python3 - .github/workflows/build-iso.yml <<'PY' || fail "an upload of the ISO workflow would miss its files"
+import re
+import sys
+
+bad = []
+disc = 0
+for workflow in sys.argv[1:]:
+    for step in re.split(r"^      - ", open(workflow).read(), flags=re.M):
+        if "uses: actions/upload-artifact@" not in step:
+            continue
+        keys = dict(re.findall(r"^          ([a-z-]+): *(.*)$", step, re.M))
+        paths = [keys.get("path", "")]
+        if paths == ["|"]:
+            block = re.search(r"^          path: \|\n((?:            .*\n)+)", step, re.M)
+            paths = block[1].split() if block else []
+        hidden = any(re.search(r"(^|/)\.[^./]", path) for path in paths)
+        if hidden and keys.get("include-hidden-files") != "true":
+            bad.append(f"{workflow}: a hidden path without include-hidden-files: {paths}")
+        # With hidden files on, a whole folder could carry secrets along.
+        if keys.get("include-hidden-files") == "true":
+            if not all(re.search(r"/[^/]*\.[A-Za-z][A-Za-z-]*$", path) for path in paths):
+                bad.append(f"{workflow}: include-hidden-files on a whole folder: {paths}")
+        if ".build-iso/*.iso" in paths:
+            disc += 1
+            if ".build-iso/*.iso-CHECKSUM" not in paths:
+                bad.append(f"{workflow}: the disc is uploaded without its checksum")
+            if keys.get("if-no-files-found") != "error":
+                bad.append(f"{workflow}: a missing disc does not fail the upload")
+if disc != 1:
+    bad.append(f"expected one upload of the disc, found {disc}")
+for line in bad:
+    print(line, file=sys.stderr)
+sys.exit(bool(bad))
+PY
 
 echo "ok"
