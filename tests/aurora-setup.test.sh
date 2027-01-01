@@ -23,6 +23,10 @@ for element in kde.bst:kde/apps/kate.bst kde.bst:tromso/krunner-bazaar.bst \
     has_line "$root/elements/custom/kde-extras.bst" "  - $element"
 done
 
+# The system calls itself Dakota KDE, in os-release and in the image's label.
+has_line "$root/elements/custom/os-release.bst" '  IMAGE_PRETTY_NAME: "Dakota KDE"'
+has_line "$root/elements/oci/image-base.bst" "  image-title: Dakota KDE"
+
 # The main settings.
 globals="$root/files/kde-config/$xdg/kdeglobals"
 has_line "$globals" "LookAndFeelPackage=$theme"

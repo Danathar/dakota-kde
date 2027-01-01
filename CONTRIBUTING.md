@@ -1,8 +1,7 @@
 # Contributing
 
-This repository builds a bootc image from Bluefin (Dakota) with BuildStream.
-It started as a copy of an image template, so parts of `docs/` still describe
-the template.
+This repository builds a bootc image from Bluefin (Dakota) with BuildStream,
+with KDE Plasma in place of GNOME.
 
 ## Build
 

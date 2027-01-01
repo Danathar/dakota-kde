@@ -55,7 +55,7 @@
 [docs/iso.md]
 ## Build it on your own computer
   prose: unchecked: the tools needed and the just recipes
-## Or take it from your own Actions run
+## Or take it from an Actions run
   prose: unchecked: what the ISO workflow does and how long its artifact is kept; iso-not-published.test.sh only refuses wording that offers a published ISO
 ## Write it to a USB stick
   prose: narrative: how to write the file to a stick

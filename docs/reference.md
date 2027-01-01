@@ -25,11 +25,10 @@ as tuna-os's [GNOME](https://github.com/tuna-os/ohio),
 [XFCE](https://github.com/tuna-os/brussels) and
 [KDE Plasma](https://github.com/tuna-os/tromso) images.
 
-The first build in a new copy runs
-[`scripts/setup.sh`](../scripts/setup.sh), which writes your account and
-repository name into the image's name, its os-release, the address it
-updates from, and its labels. To use other names, run it yourself and
-commit: `scripts/setup.sh <owner> <image> "Pretty Name"`.
+The system calls itself Dakota KDE
+([`elements/custom/os-release.bst`](../elements/custom/os-release.bst)) and
+updates from `ghcr.io/danathar/dakota-kde`. In a fork, change those names with
+`scripts/setup.sh <owner> <image> "Pretty Name"` and commit the result.
 The script rejects a title that the image files cannot hold, such as one
 with quotes, `$` or `: `.
 
@@ -38,15 +37,21 @@ with quotes, `$` or `: `.
 ```
 elements/
   dakota.bst              Bluefin, pinned to a Dakota commit with a green build
-  custom/deps.bst         everything you add to the image
+  kde.bst                 KDE Plasma, pinned to a Tromso commit with a green build
+  custom/deps.bst         everything this image adds
+  custom/desktop.bst      KDE Plasma with the SDDM login screen
+  custom/aurora-setup.bst the Aurora-style settings (docs/aurora.md)
   custom/files.bst        copies files/custom/ into the image
-  custom/os-release.bst   your image's name, URLs and update address
+  custom/os-release.bst   the image's name, URLs and update address
   custom/fastfetch.bst    example: a program built from source
   custom/linux-lts.bst    the kernel; its version is in include/kernel.yml
   custom/zfs.bst          the ZFS commands (zfs-modules.bst has the modules)
-  custom/signing.bst      optional: computers check your cosign key
+  custom/signing.bst      optional: computers check the owner's cosign key
   oci/                    image assembly, adapted from Dakota (leave it alone)
 files/custom/             files for the image (/usr, /etc)
+files/kde-config/         login screen and Plasma configuration
+files/aurora-setup/       the Aurora-style settings and commands
+iso/                      what makes the installer ISO a KDE one (docs/iso.md)
 ```
 
 ## A program built from source
@@ -71,7 +76,7 @@ free disk, and sudo (bootc wants the image in root's podman store).
 
 ```sh
 just check-cache    # what you'd build; everything else downloads
-just build          # build and load localhost/<image>:latest
+just build          # build and load localhost/dakota-kde:latest
 just chunkify       # optional: one layer per component, for smaller updates
 just lint           # bootc container lint
 ```
@@ -82,7 +87,7 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 
 | What | When | Needs |
 | --- | --- | --- |
-| Your image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
+| The image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
 | **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. Also **Allow auto-merge** and a rule on `main` that requires `Image gate` (see below) |
 | **Update KDE** does the same for KDE Plasma: the newest [Tromso](https://github.com/tuna-os/tromso) commit whose own build passed | weekly, three days after Update Dakota | the same as Update Dakota |
 | Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), and the runner and zizmor versions in the workflows | weekly | the [Renovate app](https://github.com/apps/renovate) |
@@ -159,7 +164,7 @@ under `/` is mounted under `/var/mnt`
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `build.yml` | pull requests, pushes to main that can change the image or its boot check, daily, by hand | first run: setup; then build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
+| `build.yml` | pull requests, pushes to main that can change the image or its boot check, daily, by hand | build, install to a virtual disk and boot it; on `main`, push to GHCR and sign. Its `Image gate` job passes when the image booted, or when a pull request can't change the image |
 | `resume-build.yml` | after a failed build | run the failed jobs again, twice at most |
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `build-iso.yml` | after a build on main, by hand | build the [installer ISO](iso.md), boot it, install from it and log in on the installed disk; kept as an Actions artifact for 14 days |
@@ -169,11 +174,11 @@ under `/` is mounted under `/var/mnt`
 | `update-kde.yml` | weekly, by hand | the same for KDE Plasma |
 
 `build.yml` only builds elements that no public cache has, spread over
-parallel jobs. It keeps each element it builds in your GHCR as
-`ghcr.io/<owner>/<image>/bst-cache-image:<key>`, and each job's cache as
-`ghcr.io/<owner>/<image>/cache-image-*`.
+parallel jobs. It keeps each element it builds in GHCR as
+`ghcr.io/danathar/dakota-kde/bst-cache-image:<key>`, and each job's cache as
+`ghcr.io/danathar/dakota-kde/cache-image-*`.
 
-A pull request from a branch of your own repository, and a build started on any
+A pull request from a branch of this repository, and a build started on any
 branch but `main` (such as the ones `update-dakota.yml` and `update-kde.yml`
 start), use `cache-image-pr-*` and `bst-cache-image-pr` instead, so a build of `main` never
 restores what an unmerged change built. Such builds don't reuse `main`'s
@@ -207,7 +212,7 @@ something changed Bluefin's cache keys. See
 BuildStream is out of disk space. The first build needs about 80 GB.
 
 **A computer refuses an update: "A signature was required".**
-You turned on [your own signing key](signing.md) and the image wasn't
+[The owner's signing key](signing.md) is turned on and the image wasn't
 signed with it. Check that the `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`
 secrets match `files/signing/cosign.pub`.
 

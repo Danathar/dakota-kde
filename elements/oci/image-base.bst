@@ -33,7 +33,7 @@ variables:
   # these from your repository name.
   image-owner: danathar
   image-repo: dakota-kde
-  image-title: Dakota Kde
+  image-title: Dakota KDE
   image-description: A custom bootc image built on Bluefin (Dakota)
   image-vendor: danathar
   image-url: https://github.com/danathar/dakota-kde

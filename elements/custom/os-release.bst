@@ -1,8 +1,8 @@
-# Your image's /usr/lib/os-release and /usr/share/ublue-os/image-info.json,
+# This image's /usr/lib/os-release and /usr/share/ublue-os/image-info.json,
 # adapted from Dakota's include/os-release.yml. elements/dakota.bst puts this
 # element in place of Dakota's oci/os-release.bst, so only the elements that
-# stage it rebuild: the stacks and the image assembly. scripts/setup.sh sets
-# the names; change the URLs to yours.
+# stage it rebuild: the stacks and the image assembly. It holds the names and
+# URLs of this project.
 #
 # IMAGE_REF matters: Bluefin's update tools read it to find the image that
 # the system follows. It is unverified because no policy.json on the system
@@ -32,7 +32,7 @@ environment:
   VERSION_ID: "0"
   IMAGE_VERSION: "0"
 
-  IMAGE_PRETTY_NAME: "Dakota Kde"
+  IMAGE_PRETTY_NAME: "Dakota KDE"
   VENDOR_NAME: "danathar"
   VENDOR_URL: "https://github.com/danathar/dakota-kde"
   HOME_URL: "https://github.com/danathar/dakota-kde"
