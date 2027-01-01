@@ -89,19 +89,13 @@ jobs:
           tests/iso-not-published.test.sh
           tests/iso-tools-cached.test.sh
           tests/iso-kde.test.sh
-          tests/pin-junction.test.sh
-          tests/check-examples.test.sh
-          tests/kde-example.test.sh
           tests/aurora-setup.test.sh
           tests/update-dakota.test.sh
           tests/update-kde.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
-          tests/layer.test.sh
           tests/just-bst-args.test.sh
           tests/docs-section-map.test.sh
-          bash tests/mkosi-ddi.test.sh
-          bash tests/mkosi-ddi-boot-test.test.sh
           tests/workflow-rules.test.sh
           tests/update-kernel.test.sh
           tests/zfs-mount-readonly-root.test.sh

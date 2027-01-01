@@ -23,6 +23,34 @@ for element in kde.bst:kde/apps/kate.bst kde.bst:tromso/krunner-bazaar.bst \
     has_line "$root/elements/custom/kde-extras.bst" "  - $element"
 done
 
+# The system calls itself Dakota KDE, in os-release and in the image's label.
+# scripts/setup.sh gives a fork its own names, so only this repository is checked.
+if grep -qxF "  image-repo: dakota-kde" "$root/elements/oci/image-base.bst"; then
+    has_line "$root/elements/custom/os-release.bst" '  IMAGE_PRETTY_NAME: "Dakota KDE"'
+    has_line "$root/elements/oci/image-base.bst" "  image-title: Dakota KDE"
+fi
+
+# Qt's module descriptions must not stay in the kernel's module directory.
+has_text "$root/elements/custom/kde-config.bst" "rm -f %{indep-libdir}/modules/*.json"
+# kmscon must not hold the display that SDDM and KWin need, and a text login
+# must remain on the other terminals.
+has_text "$root/elements/custom/kde-config.bst" "sddm.service.d/kmscon.conf"
+preset="$root/files/kde-config/usr/lib/systemd/system-preset/50-plasma.preset"
+has_line "$preset" "disable kmsconvt@.service"
+has_line "$preset" "enable getty@.service"
+
+# Plasma adds /etc/xdg only to an empty XDG_CONFIG_DIRS, so the profile script
+# must keep it, or administrator settings and locks are ignored.
+profile=/usr/share/kde-settings/kde-profile/default/xdg
+env_script="$root/files/kde-config/etc/xdg/plasma-workspace/env/kde-settings.sh"
+# The child sh expands these, not this script.
+# shellcheck disable=SC2016
+got=$(env -u XDG_CONFIG_DIRS sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+[ "$got" = "$profile:/etc/xdg" ] || fail "$env_script drops /etc/xdg: $got"
+# shellcheck disable=SC2016
+got=$(XDG_CONFIG_DIRS=/opt/xdg sh -c '. "$1"; echo "$XDG_CONFIG_DIRS"' sh "$env_script")
+[ "$got" = "$profile:/opt/xdg" ] || fail "$env_script loses the existing value: $got"
+
 # The main settings.
 globals="$root/files/kde-config/$xdg/kdeglobals"
 has_line "$globals" "LookAndFeelPackage=$theme"

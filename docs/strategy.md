@@ -9,16 +9,14 @@ rest comes from Bluefin's public cache. See the [README](../README.md).
 ## Goal
 
 Dakota with KDE Plasma instead of GNOME, set up the way
-[Aurora](https://getaurora.dev/) does it. The work is tracked in
-[#5](https://github.com/Danathar/dakota-kde/issues/5) (the switch to Plasma)
-and [#8](https://github.com/Danathar/dakota-kde/issues/8) (the Aurora-style
-setup).
+[Aurora](https://getaurora.dev/) does it. What that setup includes
+and leaves out is in [The Aurora setup](aurora.md).
 
 ## Where it stands
 
-- The repository was set up from an image template.
 - `elements/custom/deps.bst` adds KDE Plasma with the SDDM login screen, and
   the [Aurora-style setup](aurora.md).
+- The [installer ISO](iso.md) starts a KDE Plasma live session.
 
 ## Principles the repository already follows
 

@@ -1,2 +1,2 @@
-This image was built from the BuildStream image template:
-https://github.com/tuna-os/bst-image-template
+This is Dakota KDE: Bluefin (Dakota) with KDE Plasma instead of GNOME.
+https://github.com/Danathar/dakota-kde

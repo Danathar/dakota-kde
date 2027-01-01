@@ -1,10 +1,10 @@
 # Installer ISO
 
-A live ISO of your image: boot it from a USB stick to try your image and
+A live ISO of Dakota KDE: boot it from a USB stick to try the system and
 install it. Installed computers update from `ghcr.io/danathar/dakota-kde:latest`.
 
 No workflow publishes an ISO. Build it on your own computer, or take the test
-ISO from an Actions run of your own repository.
+ISO from an Actions run of this repository.
 
 It's [Dakota's live ISO](https://github.com/projectbluefin/dakota/blob/main/docs/live-iso.md)
 with a KDE Plasma live session (the files in `iso/`), so nothing extra gets
@@ -26,7 +26,7 @@ just clean-iso    # start over
 ```
 
 `just build` then `just iso-local` makes an ISO of an image you built
-yourself. `just iso IMAGE ORIGIN` makes one of any image, for example:
+on your computer. `just iso IMAGE ORIGIN` makes one of any image, for example:
 
 ```sh
 just iso docker://ghcr.io/danathar/dakota-kde:testing ghcr.io/danathar/dakota-kde:testing
@@ -35,7 +35,7 @@ just iso docker://ghcr.io/danathar/dakota-kde:testing ghcr.io/danathar/dakota-kd
 `IMAGE` is what goes on the ISO; `ORIGIN` is where installed computers get
 updates.
 
-## Or take it from your own Actions run
+## Or take it from an Actions run
 
 After each successful build on `main`, CI makes an ISO, boots it, installs
 from it to an empty virtual disk and logs in on that disk
@@ -47,7 +47,7 @@ days; run the workflow by hand for a new one. The `iso-boot-log` artifact, kept
 for 7 days, has the serial log of the ISO's boot, also when a run fails after
 starting the ISO.
 
-The ISO is about 5 GB. In a private repository on the Free plan it does not
+The ISO is about 5 GB. In a private fork on the Free plan it does not
 fit in the Actions storage, so build it on your own computer.
 
 ## Write it to a USB stick
@@ -96,7 +96,7 @@ text in the live session and installer says "Bluefin". That comes from Dakota.
 ## Escape Hatch: a USB stick or a Windows PC
 
 [Escape Hatch](https://github.com/tuna-os/escape-hatch#your-own-image) can
-also use your image. It first checks that your repository signed the image,
+also use this image. It first checks that this repository signed the image,
 and refuses an image that is unsigned or signed by another repository.
 
 The image must:
@@ -117,7 +117,7 @@ is safe or that it starts. The image does not come from TunaOS.
   repository that signed it, `danathar/dakota-kde`. No test has yet built and
   written a real custom image with the app.
 - **USB stick, on the command line:** the Escape Hatch helper builds an ISO
-  of your image. Then [write it to a USB stick](#write-it-to-a-usb-stick):
+  of the image. Then [write it to a USB stick](#write-it-to-a-usb-stick):
 
   ```sh
   tunaos-media-helper build --image ghcr.io/danathar/dakota-kde:latest \
@@ -128,8 +128,8 @@ is safe or that it starts. The image does not come from TunaOS.
   [README](https://github.com/tuna-os/escape-hatch/blob/main/helper/README.md)
   and [protocol](https://github.com/tuna-os/escape-hatch/blob/main/helper/PROTOCOL.md)
   for the other options.
-- **Windows PC:** the Escape Hatch engine is for moving the PC to your image.
-  The app window has no field for your own image yet, so use the command
+- **Windows PC:** the Escape Hatch engine is for moving the PC to the image.
+  The app window has no field for a custom image yet, so use the command
   line. Run it as an administrator:
 
   ```powershell
@@ -138,7 +138,7 @@ is safe or that it starts. The image does not come from TunaOS.
   ```
 
   Use the beta or stable channel: the alpha channel and branded installers
-  refuse your own image. A full Windows move of a custom image has no
+  refuse a custom image. A full Windows move of a custom image has no
   end-to-end (E2E) test run yet. See
   [Custom images on Windows](https://github.com/tuna-os/escape-hatch/blob/main/windows/docs/custom-images.md)
   for the limits.

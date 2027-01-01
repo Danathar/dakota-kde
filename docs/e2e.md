@@ -20,7 +20,7 @@ installer window or the login screen. Serial logs (`install-serial.log`,
 
 ```sh
 just iso-local                      # or `just iso` for the published image
-just e2e-install .build-iso/my-image-live.iso e2e-out
+just e2e-install .build-iso/dakota-kde-live.iso e2e-out
 ```
 
 `scripts/e2e-screenshots.sh` (`just e2e-screenshots`) is a simpler timed
@@ -63,7 +63,7 @@ Run by hand, `e2e` always builds a live ISO of
 virtual disk and boots the installed disk with `scripts/e2e-install.py`,
 uploads `e2e-out/` as the `e2e-out` artifact, and lists the files in the job
 summary. It has a read-only token and no secrets. It fails until `build.yml`
-has published an image. In a copy of the template that is not set up yet, it
+has published an image. In a fork that is not set up yet, it
 only runs the script tests.
 
 The second job, `post`, is for commenting the captured steps on a same-repo

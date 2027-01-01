@@ -1,4 +1,4 @@
-# Signing with your own key
+# Signing with the owner's key
 
 CI already signs every image without a key (Sigstore keyless), and nothing
 to set up. Anyone can check that signature:
@@ -9,8 +9,9 @@ cosign verify ghcr.io/danathar/dakota-kde:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-But computers don't check it before updating. If you want them to refuse
-any update you didn't sign, sign with your own key as below.
+But computers don't check it before updating. This is not turned on. To make
+them refuse any update that the repository's owner did not sign, the owner
+can add a key as below.
 
 ## Set it up
 

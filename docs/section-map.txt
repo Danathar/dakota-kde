@@ -48,52 +48,6 @@
 ## How it is checked
   prose: unchecked: what the file test and the boot test look at
 
-[docs/ddi.md]
-## Build the example
-  prose: unchecked: the build script, the DDI workflow and the sysupdate dry-run test; the DDI tests read the example, not this page
-## Choose bootc or DDI
-  prose: unchecked: how each path updates, is signed and is installed
-
-[docs/desktops.md]
-## Add a session next to GNOME
-  prose: unchecked: the niri example files and build steps
-## Replace GNOME
-  prose: narrative: a parent heading with no text of its own
-### Where GNOME lives in Bluefin
-  prose: unchecked: the four elements that make up GNOME
-### Steps (XFCE example)
-  prose: unchecked: the XFCE example files and overrides
-### Junction notes
-  prose: unchecked: what scripts/pin-junction.sh does; its test reads the script, not this page
-### The login screen
-  prose: unchecked: what the example keeps for the login screen
-### The first user
-  prose: narrative: advice about creating the first account
-### When Dakota updates
-  prose: unchecked: what bst reports when an overridden element is renamed
-### Without touching dakota.bst
-  prose: unchecked: what the explicit-base example replaces
-## Tuna Desktop
-  prose: unchecked: the tuna-desktop example files and settings
-## KDE Plasma, COSMIC and Pantheon
-  prose: unchecked: what each example contains and how far it has been checked
-## KDE Plasma: what a working image needs
-  prose: unchecked: the pinned Tromso commit and the elements the KDE example ships
-### 1. Packages
-  prose: unchecked: which element of the KDE example supplies each need
-### 2. A working greeter and session
-  joined: tests/kde-example.test.sh
-### 3. ISO and installer
-  prose: narrative: Tromso's installer pieces, which the page says are not compared with this repository
-### 4. What a minimal KDE option leaves out
-  prose: narrative: which Tromso extras to keep or drop
-### 5. Turning KDE on, in order
-  prose: unchecked: the overrides and dependencies that turn the KDE example on
-### Remaining gaps
-  prose: unchecked: what has not been verified, and the compression setting in image-base.bst
-## Related repositories
-  prose: narrative: other projects' images
-
 [docs/e2e.md]
 ## In GitHub Actions
   prose: unchecked: what e2e.yml and build.yml run on a pull request and by hand
@@ -101,7 +55,7 @@
 [docs/iso.md]
 ## Build it on your own computer
   prose: unchecked: the tools needed and the just recipes
-## Or take it from your own Actions run
+## Or take it from an Actions run
   prose: unchecked: what the ISO workflow does and how long its artifact is kept; iso-not-published.test.sh only refuses wording that offers a published ISO
 ## Write it to a USB stick
   prose: narrative: how to write the file to a stick
@@ -109,18 +63,6 @@
   prose: unchecked: what the installer asks for and does to a disk; tests/iso-kde.test.sh checks the account rules, not this wording
 ## Escape Hatch: a USB stick or a Windows PC
   prose: unchecked: that build.yml signs every build on main; the rest describes another project's tool
-
-[docs/layered.md]
-## Which path to use
-  prose: unchecked: how each path is built and updated
-## Build it
-  prose: unchecked: what just build-layered and the layered workflow do
-## What goes in the layer
-  prose: unchecked: the elements listed in layer.bst
-## Change the base
-  prose: unchecked: the FROM line in layered/Containerfile and Renovate
-## Limits
-  prose: unchecked: that the layered image is not chunked
 
 [docs/metrics.md]
 ## Measure

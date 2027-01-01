@@ -13,10 +13,9 @@ instead of GNOME, built with [BuildStream](https://buildstream.build/), with
 KDE set up the way [Aurora](https://getaurora.dev/) does it.
 
 That is the goal, and it is not reached yet. The image has KDE Plasma with
-Aurora's panel, look, programs and commands, and the SDDM login screen. The
-parts that [docs/aurora.md](docs/aurora.md) lists as missing and an installer for
-the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
-finished.
+Aurora's panel, look, programs and commands, the SDDM login screen and an
+installer ISO. The parts that [docs/aurora.md](docs/aurora.md) lists as missing
+are not finished.
 
 > [!WARNING]
 > **This is an experiment.** It tests how far a hive of AI agents can build and
@@ -88,7 +87,7 @@ building on your own computer and for the workflows.
 
 - The workflow files pass a security lint.
 - On a pull request, the BuildStream files are linted, the scripts are checked
-  with ShellCheck, the desktop examples still load, and the build is estimated.
+  with ShellCheck, and the build is estimated.
 - On a pull request that can change the image, the proposed image is built,
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the

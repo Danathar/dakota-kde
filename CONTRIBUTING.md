@@ -1,8 +1,7 @@
 # Contributing
 
-This repository builds a bootc image from Bluefin (Dakota) with BuildStream.
-It started as a copy of an image template, so parts of `docs/` still describe
-the template.
+This repository builds a bootc image from Bluefin (Dakota) with BuildStream,
+with KDE Plasma in place of GNOME.
 
 ## Build
 
@@ -42,12 +41,10 @@ These workflows run on pull requests:
   `changes` job, it builds the image, installs it to a virtual disk and boots
   it. Otherwise the gate passes without a build.
 - `pull-request.yml`: lints the `.bst` files, comments with a build estimate,
-  runs shellcheck on `scripts/` and `tests/`, and loads each desktop example.
+  and runs shellcheck on `scripts/` and `tests/`.
 - `actions-security.yml`: runs zizmor on the workflows.
 - `update-test.yml`: when a pull request changes the update test, updates an
   older published image in a virtual machine. It does not test the pull
   request's own image.
 - `e2e.yml`: runs the script tests listed in that file. The ISO install and
   boot run only when the workflow is started by hand.
-- `build-layered.yml`: switched off in the repository's Actions settings (as of
-  2026-12-30), so it does not run.
