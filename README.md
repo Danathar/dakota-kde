@@ -16,9 +16,7 @@ That is the goal, and it is not reached yet. The image has a plain KDE Plasma
 desktop with the SDDM login screen in place of GNOME. The Aurora-style setup
 ([#8](https://github.com/Danathar/dakota-kde/issues/8)) and an installer for
 the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
-finished. The image also has no program that asks for the administrator
-password and no graphical file manager
-([#54](https://github.com/Danathar/dakota-kde/issues/54)).
+finished.
 
 > [!WARNING]
 > **This is an experiment.** It tests how far a hive of AI agents can build and
@@ -95,7 +93,9 @@ building on your own computer and for the workflows.
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
   display manager, show a greeter and get a network. The login screen must be
-  SDDM, GNOME Shell must be absent, and a Plasma session must keep running.
+  SDDM, GNOME Shell must be absent, the Dolphin file manager must run, and a
+  Plasma session must keep running with the administrator password prompt in
+  it.
 - After a change reaches `main`, the image is built, linted, installed and booted
   the same way, then pushed and signed. A change that cannot affect the image
   or its boot check does not start that build.
@@ -107,8 +107,8 @@ What they do not prove:
 - That the installer ISO can install the image from a pull request. The ISO is
   tested with the image that `main` published.
 - That updating an installed system works.
-- That each KDE program and setting works. The boot test only checks that a
-  Plasma session starts and stays up.
+- That each KDE program and setting works. The boot test does not type a
+  password into the prompt or open a folder in the file manager.
 
 ## About this project
 

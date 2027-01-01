@@ -5,8 +5,9 @@ usage: boot-test.py DISK OUTDIR [--timeout SECONDS] [--update-to DIGEST] [--zfs]
 
 A check runs inside the guest and reports on the serial port. Every image must
 reach its display manager, show a greeter on the screen and get a network. An
-image that contains Plasma must also use SDDM, contain no GNOME Shell, and keep
-a Plasma session of a test user running. Screenshots and logs go to OUTDIR.
+image that contains Plasma must also use SDDM, contain no GNOME Shell, have a
+file manager that runs, and keep a Plasma session of a test user running with
+the administrator password prompt in it. Screenshots and logs go to OUTDIR.
 
 With --update-to, the disk holds an older image. It is booted once to run
 `bootc upgrade` and restart, which changes the disk, and then booted again for
@@ -198,14 +199,29 @@ def main():
         results.append(check("login screen is SDDM", out("systemctl", "show", "-P", "Id", dm) == "sddm.service"))
         results.append(check("GNOME Shell is not in the image", not os.path.exists("/usr/bin/gnome-shell")))
         ok("useradd", "-m", USER)
+        # Running it, not only finding it, also catches a missing library.
+        # su, because the image's util-linux is built without runuser.
+        # The update test boots published images, which can be older than this check.
+        if not UPDATE_TO:
+            results.append(check("file manager runs", ok(
+                "su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/dolphin --version", USER)))
         os.makedirs("/etc/sddm.conf.d", exist_ok=True)
         with open("/etc/sddm.conf.d/zz-boot-test.conf", "w") as conf:
             conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")
         ok("systemctl", "restart", "sddm.service")
         both = lambda: running("plasmashell") and running("kwin_wayland")
         results.append(check("Plasma session starts", wait(180, both)))
+        # -f, because the process name is longer than pgrep -x can match.
+        agent = lambda: out("pgrep", "-u", USER, "-f", "polkit-kde-authentication-agent-1")
+        found = not UPDATE_TO and check("administrator password prompt is running", wait(60, agent))
+        if not UPDATE_TO:
+            results.append(found)
+        first = agent() if found else ""
         time.sleep(30)
         results.append(check("Plasma session keeps running", both()))
+        # A new process ID means it quit and was started again.
+        if found:
+            results.append(check("administrator password prompt keeps running", first and agent() == first))
         say("SHOT plasma")
         time.sleep(4)
         if not all(results):

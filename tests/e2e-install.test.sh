@@ -405,7 +405,7 @@ ran = []
 
 
 def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
-          image=OLD, env=None, outputs=None, data=b""):
+          restarts=False, image=OLD, env=None, outputs=None, data=b""):
     """Run the guest's check and return what it prints."""
     clock = [0.0]
     ran.clear()
@@ -414,8 +414,14 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
         name, out = cmd[0], (outputs or {}).get(" ".join(cmd), "")
         ran.append(" ".join(cmd))
         failed = name in broken or cmd[-1] in broken or " ".join(cmd) in broken
-        if name == "pgrep" and dies_after is not None and clock[0] >= dies_after:
-            failed = True
+        if name == "pgrep":
+            out = "100\n"
+            if dies_after and cmd[-1] == dies_after[0] and clock[0] >= dies_after[1]:
+                failed, out = True, ""
+            if restarts and "polkit" in cmd[-1]:
+                out = f"{int(clock[0])}\n"
+            if failed:
+                out = ""
         if name == "loginctl":
             out = f"1 1000 user {seat} tty1\n"
         elif cmd[:2] == ("systemctl", "show"):
@@ -457,8 +463,18 @@ expect("FAIL", "network is up", broken={"nm-online"})
 expect("PASS", files={PLASMA})
 expect("FAIL", "login screen is SDDM", files={PLASMA}, dm="gdm.service")
 expect("FAIL", "GNOME Shell is not in the image", files={PLASMA, GNOME})
+expect("FAIL", "file manager runs", files={PLASMA}, broken={"su"})
+expect("FAIL", "administrator password prompt is running", files={PLASMA},
+       broken={"polkit-kde-authentication-agent-1"})
 # The session starts once the greeter was seen, and is looked at again 30 s later.
-expect("FAIL", "Plasma session keeps running", files={PLASMA}, dies_after=20)
+expect("FAIL", "Plasma session keeps running", files={PLASMA}, dies_after=("kwin_wayland", 20))
+# The prompt is found at first, then quits, or quits and is started again.
+expect("FAIL", "administrator password prompt keeps running", files={PLASMA},
+       dies_after=("polkit-kde-authentication-agent-1", 20))
+expect("FAIL", "administrator password prompt keeps running", files={PLASMA}, restarts=True)
+# The update test boots published images, which may have neither of the two.
+expect("PASS", files={PLASMA}, image=NEW, env={"BOOT_TEST_UPDATE_TO": NEW},
+       broken={"su", "polkit-kde-authentication-agent-1"})
 for part in ("plasmashell", "kwin_wayland"):
     lines = guest(files={PLASMA}, broken={part})
     if "boot-test: FAILED Plasma session starts" not in lines or lines[-1] != "boot-test: FAIL":
