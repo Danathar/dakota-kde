@@ -381,6 +381,9 @@ expect("FAIL", "Plasma session keeps running", files={PLASMA}, dies_after=("kwin
 expect("FAIL", "administrator password prompt keeps running", files={PLASMA},
        dies_after=("polkit-kde-authentication-agent-1", 20))
 expect("FAIL", "administrator password prompt keeps running", files={PLASMA}, restarts=True)
+# The update test boots published images, which may have neither of the two.
+expect("PASS", files={PLASMA}, image=NEW, env={"BOOT_TEST_UPDATE_TO": NEW},
+       broken={"su", "polkit-kde-authentication-agent-1"})
 for part in ("plasmashell", "kwin_wayland"):
     lines = guest(files={PLASMA}, broken={part})
     if "boot-test: FAILED Plasma session starts" not in lines or lines[-1] != "boot-test: FAIL":

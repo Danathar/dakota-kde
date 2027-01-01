@@ -201,8 +201,10 @@ def main():
         ok("useradd", "-m", USER)
         # Running it, not only finding it, also catches a missing library.
         # su, because the image's util-linux is built without runuser.
-        results.append(check("file manager runs", ok(
-            "su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/dolphin --version", USER)))
+        # The update test boots published images, which can be older than this check.
+        if not UPDATE_TO:
+            results.append(check("file manager runs", ok(
+                "su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/dolphin --version", USER)))
         os.makedirs("/etc/sddm.conf.d", exist_ok=True)
         with open("/etc/sddm.conf.d/zz-boot-test.conf", "w") as conf:
             conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")
@@ -211,9 +213,10 @@ def main():
         results.append(check("Plasma session starts", wait(180, both)))
         # -f, because the process name is longer than pgrep -x can match.
         agent = lambda: out("pgrep", "-u", USER, "-f", "polkit-kde-authentication-agent-1")
-        found = check("administrator password prompt is running", wait(60, agent))
-        results.append(found)
-        first = agent()
+        found = not UPDATE_TO and check("administrator password prompt is running", wait(60, agent))
+        if not UPDATE_TO:
+            results.append(found)
+        first = agent() if found else ""
         time.sleep(30)
         results.append(check("Plasma session keeps running", both()))
         # A new process ID means it quit and was started again.
