@@ -23,6 +23,13 @@ build-depends:
 depends:
   - kde.bst:kde/org.kde.plasma.desktop.bst
 
+# The release links KF6::IconThemes, which none of its code uses, and never
+# looks for it, so cmake stops. Drop the link.
+config:
+  configure-commands:
+    (<):
+      - sed -i '/KF6::IconThemes/d' kdecoration/config/CMakeLists.txt
+
 variables:
   cmake-local: >-
     -DCMAKE_BUILD_TYPE=RelWithDebInfo

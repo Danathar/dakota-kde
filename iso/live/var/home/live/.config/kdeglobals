@@ -1,0 +1,3 @@
+# No "Lock" either: the live user has no password to unlock with.
+[KDE Action Restrictions][$i]
+action/lock_screen=false

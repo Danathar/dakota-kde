@@ -10,8 +10,10 @@ name: End-to-end screenshots
 # run, where the e2e-out artifact can be downloaded. It runs no code from the
 # PR. Inline images need a branch push (write access to contents): a follow-up.
 # See docs/e2e.md.
-# On a pull request only the script tests run: the ISO would hold the image that
-# main built, not the pull request's. build.yml boots the pull request's image.
+# On a pull request that changes the installer (iso/, iso.justfile or
+# scripts/e2e-install.py) it does the same, with the pull request's installer
+# and the image that main published. On any other pull request only the script
+# tests run: build.yml boots the pull request's own image.
 # A copy of the template that is not set up yet has no image, so there the job
 # only runs the script tests.
 
@@ -45,6 +47,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # a pull request's merge commit and its base
 
       - name: Install QEMU
         run: |
@@ -64,6 +67,7 @@ jobs:
           tests/after-setup.test.sh
           tests/iso-not-published.test.sh
           tests/iso-tools-cached.test.sh
+          tests/iso-kde.test.sh
           tests/pin-junction.test.sh
           tests/check-examples.test.sh
           tests/kde-example.test.sh
@@ -89,8 +93,20 @@ jobs:
           echo "ready=${ready}" >> "$GITHUB_OUTPUT"
           [ "$ready" = true ] || echo "::notice::This copy of the template is not set up yet, so it has no image to install."
 
+      - name: Does this run test the installer?
+        id: installer
+        run: |
+          set -euo pipefail
+          test=true
+          # HEAD is the merge commit of a pull request; HEAD^1 is its base.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            grep -qE '^iso/|^iso\.justfile$|^scripts/e2e-install\.py$' <<<"$files" || test=false
+          fi
+          echo "test=$test" | tee -a "$GITHUB_OUTPUT"
+
       - name: Build the live ISO
-        if: steps.setup.outputs.ready == 'true' && github.event_name != 'pull_request'
+        if: steps.setup.outputs.ready == 'true' && steps.installer.outputs.test == 'true'
         # Below the job's limit, so that a hung step is named and the logs upload.
         timeout-minutes: 40
         env:
@@ -111,7 +127,7 @@ jobs:
           df -h /
 
       - name: Install from the ISO, boot the disk, and take screenshots
-        if: steps.setup.outputs.ready == 'true' && github.event_name != 'pull_request'
+        if: steps.setup.outputs.ready == 'true' && steps.installer.outputs.test == 'true'
         run: |
           set -euo pipefail
           iso=$(compgen -G '.build-iso/*.iso' | head -n1)

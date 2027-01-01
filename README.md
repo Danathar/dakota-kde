@@ -16,9 +16,7 @@ That is the goal, and it is not reached yet. The image has KDE Plasma with
 Aurora's panel, look, programs and commands, and the SDDM login screen. The
 parts that [docs/aurora.md](docs/aurora.md) lists as missing and an installer for
 the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
-finished. The image also has no program that asks for the administrator
-password and no graphical file manager
-([#54](https://github.com/Danathar/dakota-kde/issues/54)).
+finished.
 
 > [!WARNING]
 > **This is an experiment.** It tests how far a hive of AI agents can build and
@@ -50,9 +48,8 @@ sudo bootc rollback
 sudo systemctl reboot
 ```
 
-There is no working installer for the KDE image yet
-([#6](https://github.com/Danathar/dakota-kde/issues/6)). To get it, use
-`bootc switch` from an existing system, as above.
+The installer ISO asks for the first account and installs to an empty disk. It
+is new and has only been tested in virtual machines.
 
 ## ZFS
 
@@ -96,8 +93,9 @@ building on your own computer and for the workflows.
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
   display manager, show a greeter and get a network. The login screen must be
-  SDDM, GNOME Shell must be absent, and a Plasma session must keep running.
-  A new user must get this image's theme, panel and start menu favourites.
+  SDDM, GNOME Shell must be absent, the Dolphin file manager must run, and a
+  Plasma session must keep running with the administrator password prompt in
+  it. A new user must get this image's theme, panel and start menu favourites.
   Kate, KSystemLog, fish and the Plasma browser integration must be there,
   `ujust` must list this image's commands, and no file may link to Aurora
   ([details](docs/aurora.md#how-it-is-checked)).
@@ -109,12 +107,13 @@ building on your own computer and for the workflows.
 
 What they do not prove:
 
-- That the installer ISO can install the image from a pull request. On a pull
-  request the end-to-end workflow runs only the script tests.
+- That the installer ISO can install the image from a pull request. The ISO is
+  tested with the image that `main` published.
 - That updating an installed system works.
 - That each KDE program and setting works. The boot test checks the main
-  settings and that some programs are present. It does not open programs, wait
-  for the Flathub installs or run `ujust` commands.
+  settings and that some programs are present. It does not type a password into
+  the prompt, open a folder in the file manager, wait for the Flathub installs
+  or run `ujust` commands.
 
 ## About this project
 

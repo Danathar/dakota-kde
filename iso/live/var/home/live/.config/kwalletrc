@@ -1,0 +1,3 @@
+# A wallet would ask the live user for a password.
+[Wallet]
+Enabled=false
