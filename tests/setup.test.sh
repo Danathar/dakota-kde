@@ -49,7 +49,7 @@ has elements/custom/signing.bst "  key-name: cool-image"
 has Justfile 'BUILD_IMAGE_NAME", "cool-image'
 [ -d "$tmp/r/files/custom/usr/share/cool-image" ] || fail "share dir not renamed"
 [ ! -d "$tmp/r/files/custom/usr/share/my-image" ] || fail "old share dir remains"
-if (cd "$tmp/r" && grep -qF '<image>' README.md docs/iso.md docs/signing.md docs/layered.md); then
+if (cd "$tmp/r" && grep -qF '<image>' README.md docs/iso.md docs/signing.md); then
   fail "doc placeholders remain"
 fi
 

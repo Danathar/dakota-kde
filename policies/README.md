@@ -20,7 +20,7 @@ require their checks by name.
 | Check | Defined in |
 | --- | --- |
 | Lint of `.bst` files in `elements/custom` and `elements/oci` | `.github/workflows/pull-request.yml` |
-| Shellcheck of `scripts/` and `tests/`, and loading each desktop example | `.github/workflows/pull-request.yml` |
+| Shellcheck of `scripts/` and `tests/` | `.github/workflows/pull-request.yml` |
 | Security lint of the workflows (zizmor) | `.github/workflows/actions-security.yml` |
 | Script tests | `.github/workflows/e2e.yml` |
 

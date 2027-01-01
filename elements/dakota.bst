@@ -23,7 +23,7 @@ config:
     # elements that stage it rebuild: the stacks and the image assembly.
     oci/os-release.bst: custom/os-release.bst
 
-    # KDE Plasma in place of GNOME (docs/desktops.md). Only stacks depend on
+    # KDE Plasma in place of GNOME. Only stacks depend on
     # these, so nothing that compiles gets another cache key.
     gnome-build-meta.bst:core/meta-gnome-core-shell.bst: custom/no-gnome-shell.bst
     core/meta-gnome-core-apps.bst: custom/nothing.bst

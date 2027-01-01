@@ -88,7 +88,7 @@ building on your own computer and for the workflows.
 
 - The workflow files pass a security lint.
 - On a pull request, the BuildStream files are linted, the scripts are checked
-  with ShellCheck, the desktop examples still load, and the build is estimated.
+  with ShellCheck, and the build is estimated.
 - On a pull request that can change the image, the proposed image is built,
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the

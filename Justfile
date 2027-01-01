@@ -224,42 +224,7 @@ lint image_ref=("localhost/" + image_name + ":" + image_tag):
 # Delete the build outputs (not the BuildStream cache)
 [group('dev')]
 clean:
-    rm -rf .build-out .build-ownership .build-ownership-source .build-layer .bst logs
-
-# ── Layered image (docs/layered.md) ───────────────────────────────────
-# Each element listed in elements/layered/layer.bst goes into .build-layer/
-# without its dependencies.
-# Build the elements of the layered image's layer
-[group('layered')]
-layer:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # Stop on a list item that the pattern cannot parse: do not leave it out.
-    item='^[[:space:]]*-[[:space:]]+[^[:space:]#"'\'']+\.bst([[:space:]]+#.*)?[[:space:]]*$'
-    # Each line that starts with a dash is an item, except the "---" marker.
-    bad=$(grep -E '^[[:space:]]*-' elements/layered/layer.bst | grep -Ev "$item|^---([[:space:]]|$)" || true)
-    [ -z "$bad" ] || { printf 'ERROR: cannot parse in elements/layered/layer.bst:\n%s\n' "$bad" >&2; exit 1; }
-    elements=$(sed -nE "/$item/s/^[[:space:]]*-[[:space:]]+([^[:space:]]+).*/\1/p" elements/layered/layer.bst)
-    [ -n "$elements" ] || { echo "ERROR: elements/layered/layer.bst lists nothing" >&2; exit 1; }
-    # shellcheck disable=SC2086
-    just bst build $elements
-    rm -rf .build-layer .build-layer-parts
-    mkdir -p .build-layer .build-layer-parts
-    for e in $elements; do
-        part=".build-layer-parts/$(echo "$e" | tr '/:' '__')"
-        just bst artifact checkout --deps none "$e" --directory "/src/${part}"
-        cp -a "${part}/." .build-layer/
-    done
-    rm -rf .build-layer-parts
-    echo "==> Layer in .build-layer/:"
-    find .build-layer -type f | sed 's#^\.build-layer#  #' | head -50
-
-# Build the layered image: the base in layered/Containerfile plus your layer
-[group('layered')]
-build-layered: layer
-    podman build -f layered/Containerfile --build-arg IMAGE_VERSION="$(date -u +%Y%m%d)" \
-        -t "localhost/${image_name}:layered" .build-layer
-    @echo "==> Built localhost/${image_name}:layered"
+    rm -rf .build-out .build-ownership .build-ownership-source .bst logs
 
 # Live ISO recipes (docs/iso.md)
 import "iso.justfile"

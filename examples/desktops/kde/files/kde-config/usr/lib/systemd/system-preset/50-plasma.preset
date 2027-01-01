@@ -1,8 +1,0 @@
-enable graphical.target
-enable sddm.service
-# kmscon's consoles hold the graphics card, and then KWin cannot draw the login
-# screen or the desktop. The other virtual terminals use getty instead.
-disable kmsconvt@.service
-# gnome-build-meta's kmscon preset disables getty, so enable it again here or no
-# virtual terminal offers a text login. SDDM takes tty1.
-enable getty@.service

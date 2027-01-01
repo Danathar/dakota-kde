@@ -47,7 +47,6 @@ elements/
   custom/signing.bst      optional: computers check your cosign key
   oci/                    image assembly, adapted from Dakota (leave it alone)
 files/custom/             files for the image (/usr, /etc)
-examples/desktops/        other desktops, ready to copy
 ```
 
 ## A program built from source
@@ -86,7 +85,7 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 | Your image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
 | **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. Also **Allow auto-merge** and a rule on `main` that requires `Image gate` (see below) |
 | **Update KDE** does the same for KDE Plasma: the newest [Tromso](https://github.com/tuna-os/tromso) commit whose own build passed | weekly, three days after Update Dakota | the same as Update Dakota |
-| Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), the [layered image](layered.md)'s base, and the runner and zizmor versions in the workflows | weekly | the [Renovate app](https://github.com/apps/renovate) |
+| Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), and the runner and zizmor versions in the workflows | weekly | the [Renovate app](https://github.com/apps/renovate) |
 | Dependabot opens a pull request for the GitHub Actions | weekly | nothing |
 
 Each kind of update has one bot. Renovate and Dependabot do not turn on
@@ -165,7 +164,6 @@ under `/` is mounted under `/var/mnt`
 | `pull-request.yml` | pull requests | lint `.bst` files, comment with a build estimate |
 | `build-iso.yml` | after a build on main, by hand | build the [installer ISO](iso.md), boot it, install from it and log in on the installed disk; kept as an Actions artifact for 14 days |
 | `update-test.yml` | daily, pull requests that change the update test, by hand | install an older published image to a virtual disk, update it to `:latest`, restart and check it |
-| `build-layered.yml` | changes to the layer, by hand | the [layered image](layered.md), as `:layered` |
 | `update-kernel.yml` | weekly, by hand | pull request for the newest 7.3 kernel and OpenZFS 2.4 release, set to merge itself like the next one |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |
 | `update-kde.yml` | weekly, by hand | the same for KDE Plasma |
