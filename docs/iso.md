@@ -41,8 +41,11 @@ After each successful build on `main`, CI makes an ISO, boots it, installs
 from it to an empty virtual disk and logs in on that disk
 ([what the test checks](e2e.md)). Only an ISO that passes is kept.
 Open **Actions → Build the live ISO**, pick the newest green run and download
-`dakota-kde-live-iso` under **Artifacts**. You must be signed in to GitHub. The
-artifact goes away after 14 days; run the workflow by hand for a new one.
+`dakota-kde-live-iso` under **Artifacts**. It holds the ISO and its SHA-256
+checksum file. You must be signed in to GitHub. The artifact goes away after 14
+days; run the workflow by hand for a new one. The `iso-boot-log` artifact, kept
+for 7 days, has the serial log of the ISO's boot, also when a run fails after
+starting the ISO.
 
 The ISO is about 5 GB. In a private repository on the Free plan it does not
 fit in the Actions storage, so build it on your own computer.
