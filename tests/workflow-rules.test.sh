@@ -4,8 +4,9 @@
 # caches of its own, the boot check's disk has its space reserved, no
 # workflow that runs after build.yml acts on a fork's run, a failed or
 # cancelled build does not cancel a running ISO build, the ISO workflow's
-# uploads from its hidden folder find their files, and every check that the
-# rules for main require is a job that runs on every pull request.
+# uploads from its hidden folder find their files, every check that the rules
+# for main require is a job that runs on every pull request, and every job
+# that runs its own steps has a time limit.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -158,18 +159,69 @@ required = [
     for check in rule["parameters"]["required_status_checks"]
 ]
 reported = []
+skippable = []
 for workflow in sys.argv[2:]:
     text = open(workflow).read()
     # Filters such as paths: are indented under pull_request:. Without any, the
-    # workflow runs on every pull request.
-    if re.search(r"^  pull_request: *(?:#.*)?\n(?!    )", text, re.M):
-        reported += re.findall(r"^    name: (.+?) *$", text, re.M)
+    # workflow runs on every pull request. Blank lines and comments, however
+    # they are indented, do not end the trigger's block.
+    trigger = re.search(r"^  pull_request: *(?:#.*)?\n", text, re.M)
+    if not trigger:
+        continue
+    after = re.sub(r"\A(?:[ \t]*(?:#.*)?\n)+", "", text[trigger.end():])
+    if after.startswith("   "):
+        continue
+    jobs = text.partition("\njobs:\n")[2]
+    for job in re.split(r"^(?=  [^ #\n])", jobs, flags=re.M):
+        name = re.search(r"^    name: (.+?) *$", job, re.M)
+        if not name:
+            continue
+        reported.append(name[1])
+        # GitHub counts a skipped required job as passing. A job with needs:
+        # is skipped after a failed one unless its condition is always().
+        condition = re.search(r"^    if:(.*)$", job, re.M)
+        if condition:
+            value = re.sub(r" #.*", "", condition[1]).strip()
+            skips = value not in ("always()", "${{ always() }}")
+        else:
+            skips = bool(re.search(r"^    needs:", job, re.M))
+        if skips:
+            skippable.append(name[1])
 bad = [name for name in required if reported.count(name) != 1]
 for name in bad:
     print(f"{name}: {reported.count(name)} jobs report it on every pull request", file=sys.stderr)
+for name in required:
+    if name in skippable:
+        print(f"{name}: its job can be skipped; it needs if: always()", file=sys.stderr)
+        bad.append(name)
 if not required:
     print("the rules require no check", file=sys.stderr)
 sys.exit(bool(bad) or not required)
+PY
+
+# Without timeout-minutes a stuck job runs for six hours. A job that calls a
+# reusable workflow cannot set it.
+python3 - .github/workflows/*.yml <<'PY' || fail "a job can run without a time limit"
+import re
+import sys
+
+bad = []
+for workflow in sys.argv[1:]:
+    jobs = open(workflow).read().partition("\njobs:\n")[2]
+    blocks = [job for job in re.split(r"^(?=  [^ #\n])", jobs, flags=re.M) if re.match(r"  [^ #\n]", job)]
+    if not blocks:
+        bad.append(f"{workflow}: cannot find its jobs")
+    for job in blocks:
+        where = f"{workflow}: {job.split(':')[0].strip()}"
+        if re.search(r"^    uses:", job, re.M):
+            continue
+        if not re.search(r"^    runs-on:", job, re.M):
+            bad.append(f"{where}: cannot tell what kind of job it is")
+        elif not re.search(r"^    timeout-minutes:", job, re.M):
+            bad.append(f"{where}: no timeout-minutes")
+for line in bad:
+    print(line, file=sys.stderr)
+sys.exit(bool(bad))
 PY
 
 echo "ok"

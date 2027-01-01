@@ -3,9 +3,10 @@
 This repository has **no risk tiers**. No label, check or workflow sorts a
 change by risk or size, and the GitHub ruleset gives no change its own merge
 requirement. The Hive automation that handles pull requests here does treat
-one path differently: it leaves a change to `.github/CODEOWNERS` for a person
-to merge, and labels it `needs-owner-merge`. This page records what applies
-today and enforces nothing.
+two paths differently: it leaves a change to `.github/CODEOWNERS` or
+`.github/rulesets/main.json` for a person to merge, and labels it
+`needs-owner-merge`. This page records what applies today and enforces
+nothing.
 
 ## Rules for `main`
 
