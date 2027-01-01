@@ -97,7 +97,8 @@ building on your own computer and for the workflows.
   Plasma session must keep running with the administrator password prompt in
   it. A new user must get this image's theme, panel and start menu favourites.
   Kate, KSystemLog, fish and the Plasma browser integration must be there,
-  without its module for Flathub browsers,
+  without its module for Flathub browsers, browsers must start the integration
+  program without arguments,
   `ujust` must list this image's commands, and no file may link to Aurora
   ([details](docs/aurora.md#how-it-is-checked)).
 - After a change reaches `main`, the image is built, linted, installed and booted

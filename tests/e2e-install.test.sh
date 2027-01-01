@@ -413,6 +413,7 @@ SETUP = {
     "ujust": " - dakota-cli\n",
     "grep": "",
     "find": "",
+    "org.kde.plasma.browser_integration.json": '"path": "/usr/libexec/plasma-browser-integration-host-no-args",\n',
 }
 
 
@@ -505,8 +506,12 @@ for failed, wrong in {
     "no file presents Aurora as this image": {"grep": "/usr/share/x\n"},
     "the module that opens the browser sandbox is not in the image": {
         "find": "/usr/lib/qt6/plugins/kf6/kded/browserintegrationflatpakintegrator.so\n"},
+    "browsers start the integration host without arguments": {
+        "org.kde.plasma.browser_integration.json": '"path": "/usr/bin/plasma-browser-integration-host",\n'},
 }.items():
     expect("FAIL", failed, files={PLASMA}, setup=wrong)
+expect("FAIL", "browsers start the integration host without arguments", files={PLASMA},
+       broken={"test -x /usr/libexec/plasma-browser-integration-host-no-args"})
 for name in ("kate", "ksystemlog", "fish", "plasma-browser-integration-host"):
     expect("FAIL", f"{name} is in the image", files={PLASMA}, broken={"command -v " + name})
 

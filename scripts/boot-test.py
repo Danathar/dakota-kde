@@ -117,6 +117,13 @@ def check_setup():
     # It lets a browser from Flathub start programs outside its sandbox.
     found = out("find", "/usr", "-name", "browserintegrationflatpakintegrator.so")
     results.append(check("the module that opens the browser sandbox is not in the image", not found))
+    # Firefox from Flathub can start the host through a proxy, with an argument.
+    wrapper = "/usr/libexec/plasma-browser-integration-host-no-args"
+    manifests = ("/usr/lib/mozilla/native-messaging-hosts", "/etc/chromium/native-messaging-hosts")
+    results.append(check("browsers start the integration host without arguments",
+                         ok("test", "-x", wrapper) and all(
+                             f'"path": "{wrapper}"' in out("cat", folder + "/org.kde.plasma.browser_integration.json")
+                             for folder in manifests)))
     commands = out("ujust", "--list")
     results.append(check("ujust lists this image's commands", "dakota-cli" in commands))
     results.append(check("ujust lists no command for Bluefin only", "bluefin-cli" not in commands))

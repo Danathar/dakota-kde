@@ -7,6 +7,11 @@
 # The release also installs a kded module for browsers from Flathub. Every
 # Plasma session loads it, and it lets such a browser start a program outside
 # its sandbox with arguments that the browser chooses, so it is deleted.
+#
+# That is not the only way out of the sandbox. Bluefin lets the Firefox from
+# Flathub use xdg-native-messaging-proxy, which reads the manifests that this
+# release installs and passes the host an argument that the browser chooses. So
+# every manifest points at a script that starts the host without arguments.
 kind: cmake
 
 sources:
@@ -34,6 +39,18 @@ config:
         module="$(find "%{install-root}" -name browserintegrationflatpakintegrator.so)"
         test -n "$module"
         rm "$module"
+      - |
+        wrapper="%{libexecdir}/plasma-browser-integration-host-no-args"
+        mkdir -p "%{install-root}%{libexecdir}"
+        printf '#!/bin/sh\nexec %s\n' "%{bindir}/plasma-browser-integration-host" \
+          > "%{install-root}$wrapper"
+        chmod 755 "%{install-root}$wrapper"
+        manifests="$(find "%{install-root}" -name org.kde.plasma.browser_integration.json)"
+        test -n "$manifests"
+        for manifest in $manifests; do
+          sed -i "s|\"path\": \"[^\"]*\"|\"path\": \"$wrapper\"|" "$manifest"
+          grep -qF "\"path\": \"$wrapper\"" "$manifest"
+        done
 
 variables:
   cmake-local: >-
