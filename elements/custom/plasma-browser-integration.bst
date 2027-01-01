@@ -10,6 +10,11 @@ sources:
     url: https://download.kde.org/stable/plasma/6.6.7/plasma-browser-integration-6.6.7.tar.xz
     ref: 42916f4f3cf8c1bcd6eae099517a542c06b1ca1f16c6ba72e4589525af4bc1a5
 
+# Qt is in /usr/lib, which the build sandbox does not search: without this
+# qtpaths cannot start and cmake fails.
+environment:
+  LD_LIBRARY_PATH: /usr/lib
+
 build-depends:
   - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
   - freedesktop-sdk.bst:components/mesa-headers.bst
