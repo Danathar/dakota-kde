@@ -1,4 +1,5 @@
 [KDE]
+# The theme comes from elements/custom/aurora-setup.bst.
 LookAndFeelPackage=io.github.danathar.dakotakde.desktop
 SingleClick=false
 
