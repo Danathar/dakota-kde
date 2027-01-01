@@ -4,7 +4,9 @@
 #
 # usage: update-test.sh IMAGE:TAG OUTDIR [--follow-digest]
 #
-# The older image is the newest YYYYMMDD tag whose digest differs from TAG's.
+# The older image is the newest YYYYMMDD tag whose layers differ from TAG's. A
+# rebuild of unchanged content gets a new digest, because the build time is in
+# the image's metadata, but the same layers, and bootc refuses to update to it.
 # With none there is nothing to update from, and that is a failure: a test that
 # did not run must not look like a pass. scripts/boot-test.py runs
 # `bootc upgrade` in the virtual machine and checks what runs after a restart.
@@ -30,19 +32,28 @@ repository=${image%:*}
 scripts="$(cd "$(dirname "$0")" && pwd)"
 
 digest_of() { skopeo inspect --no-tags --retry-times 3 --format '{{.Digest}}' "docker://$1"; }
+# The hashes of the unpacked layers, which the installed file system is made of.
+# It fails when there are none, so that two unreadable lists are never equal.
+layers_of() {
+  skopeo inspect --config --retry-times 3 "docker://$1" | jq -ce '.rootfs.diff_ids | select(length > 0)'
+}
 
 latest=$(digest_of "$image") || die "cannot read $image"
+latest_layers=$(layers_of "$repository@$latest") || die "cannot read the layers of $image"
 tags=$(skopeo list-tags --retry-times 3 "docker://$repository" \
   | jq -r '.Tags[] | select(test("^[0-9]{8}$"))' | sort -r) || die "cannot list the tags of $repository"
 old=
 for tag in $tags; do
   digest=$(digest_of "$repository:$tag") || die "cannot read $repository:$tag"
-  if [ "$digest" != "$latest" ]; then
+  [ "$digest" != "$latest" ] || continue
+  layers=$(layers_of "$repository@$digest") || die "cannot read the layers of $repository:$tag"
+  if [ "$layers" != "$latest_layers" ]; then
     old=$digest
     break
   fi
+  echo "Skipping $repository@$digest ($tag): it has the same layers as $image"
 done
-[ -n "$old" ] || die "no dated tag of $repository differs from $image, so there is nothing to update from"
+[ -n "$old" ] || die "no dated tag of $repository differs in content from $image, so there is nothing to update from"
 echo "Installing $repository@$old ($tag), to update to $latest"
 
 target=$image
