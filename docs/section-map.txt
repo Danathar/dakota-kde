@@ -40,7 +40,7 @@
 ## Programs
   joined: tests/aurora-setup.test.sh
 ### Browser integration and the Flatpak sandbox
-  prose: unchecked: the flatpak override, the browsers it covers and what a browser can start through it
+  prose: unchecked: which module is left out and why; scripts/boot-test.py checks the image, not this page
 ## Commands and terminal
   prose: unchecked: the ujust commands that were added, changed and hidden
 ## What was left out

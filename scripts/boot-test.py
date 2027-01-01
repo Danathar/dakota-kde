@@ -114,6 +114,9 @@ def check_setup():
     ]
     for name in ("kate", "ksystemlog", "fish", "plasma-browser-integration-host"):
         results.append(check(name + " is in the image", ok("sh", "-c", "command -v " + name)))
+    # It lets a browser from Flathub start programs outside its sandbox.
+    found = out("find", "/usr", "-name", "browserintegrationflatpakintegrator.so")
+    results.append(check("the module that opens the browser sandbox is not in the image", not found))
     commands = out("ujust", "--list")
     results.append(check("ujust lists this image's commands", "dakota-cli" in commands))
     results.append(check("ujust lists no command for Bluefin only", "bluefin-cli" not in commands))

@@ -412,6 +412,7 @@ SETUP = {
     "kactivitymanagerd-statsrc": "ordering=preferred://browser,org.kde.konsole.desktop\n",
     "ujust": " - dakota-cli\n",
     "grep": "",
+    "find": "",
 }
 
 
@@ -439,7 +440,7 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
             out = dm + "\n"
         elif cmd[:2] == ("bootc", "status"):
             out = json.dumps({"status": {"booted": {"image": {"imageDigest": image}}}})
-        elif name in ("cat", "ujust", "grep"):
+        elif name in ("cat", "ujust", "grep", "find"):
             out = {**SETUP, **(setup or {})}[os.path.basename(cmd[-1]) if name == "cat" else name]
         elif name == "lsblk":
             out = "/dev/vda\n/dev/vda1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b\n"
@@ -502,6 +503,8 @@ for failed, wrong in {
     "ujust lists this image's commands": {"ujust": " - update\n"},
     "ujust lists no command for Bluefin only": {"ujust": " - dakota-cli\n - bluefin-cli\n"},
     "no file presents Aurora as this image": {"grep": "/usr/share/x\n"},
+    "the module that opens the browser sandbox is not in the image": {
+        "find": "/usr/lib/qt6/plugins/kf6/kded/browserintegrationflatpakintegrator.so\n"},
 }.items():
     expect("FAIL", failed, files={PLASMA}, setup=wrong)
 for name in ("kate", "ksystemlog", "fish", "plasma-browser-integration-host"):

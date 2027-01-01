@@ -3,6 +3,10 @@
 #
 # The image's Plasma is a development snapshot that reports 6.6.80, so this is
 # the last 6.6 release. Check the version again when elements/kde.bst moves.
+#
+# The release also installs a kded module for browsers from Flathub. Every
+# Plasma session loads it, and it lets such a browser start a program outside
+# its sandbox with arguments that the browser chooses, so it is deleted.
 kind: cmake
 
 sources:
@@ -22,6 +26,14 @@ build-depends:
 # Qt, the KDE Frameworks and Plasma.
 depends:
   - kde.bst:kde/org.kde.plasma.desktop.bst
+
+config:
+  install-commands:
+    (>):
+      - |
+        module="$(find "%{install-root}" -name browserintegrationflatpakintegrator.so)"
+        test -n "$module"
+        rm "$module"
 
 variables:
   cmake-local: >-

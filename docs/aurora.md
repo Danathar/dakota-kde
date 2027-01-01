@@ -46,7 +46,7 @@ image loses the programs that only Bluefin's list has. Their data stays.
 | KSystemLog | yes, built here |
 | Plasma Firewall | yes, built here, for firewalld |
 | Oxygen theme | yes, built here |
-| Plasma browser integration | yes, built here. It opens the sandbox of Flathub browsers to reach it, see [below](#browser-integration-and-the-flatpak-sandbox) |
+| Plasma browser integration | yes, built here, but not for browsers from Flathub, see [below](#browser-integration-and-the-flatpak-sandbox) |
 | Dolphin and the password prompt | yes, part of [`custom/desktop.bst`](../elements/custom/desktop.bst) |
 | Plasma on-screen keyboard (plasma-keyboard) | no: Tromso does not build it, so the setting that starts it is left out too |
 | Welcome tour (plasma-welcome) | no: Tromso does not build it, and Aurora's pages are about Aurora |
@@ -56,15 +56,12 @@ Bazaar's list of blocked programs and its installation hints stay Bluefin's.
 
 ### Browser integration and the Flatpak sandbox
 
-Plasma browser integration loads a module in every Plasma session that loosens
-the sandbox of browsers from Flathub, as KDE ships it. For each user it runs
-`flatpak override --user --talk-name=org.kde.plasma.browser.integration` for
-Firefox, LibreWolf, Waterfox, Google Chrome (stable and dev), Chromium and
-ungoogled-chromium, also for those that are not installed. Through that name a
-browser can have `plasma-browser-integration-host` started outside the sandbox,
-with arguments and input that the browser chooses. This does not need the browser
-add-on. A browser that has been taken over can therefore reach a program that is
-not in a sandbox.
+KDE's release also has a module that connects browsers from Flathub, among them
+the Firefox that this image installs. It is not in this image: it lets such a
+browser start a program outside its sandbox, with arguments that the browser
+chooses. [`custom/plasma-browser-integration.bst`](../elements/custom/plasma-browser-integration.bst)
+deletes it. Media controls, downloads and tabs through KDE's add-on therefore do
+not work in a browser from Flathub.
 
 ## Commands and terminal
 
@@ -108,7 +105,8 @@ file names Aurora as its own, and which commands `ujust` lists.
 
 [`scripts/boot-test.py`](../scripts/boot-test.py) logs a new user in to the built
 image. The theme, the panel and the favourites must be the ones above, Kate,
-KSystemLog, fish and the browser integration's program must be there, and no file
-in `/etc` or `/usr/share` may link to Aurora, except the licence notice. It does
+KSystemLog, fish and the browser integration's program must be there, the module
+for Flathub browsers must not, and no file in `/etc` or `/usr/share` may link to
+Aurora, except the licence notice. It does
 not check that Oxygen and Plasma Firewall are there, does not open the programs,
 does not wait for the ones from Flathub and does not run the `ujust` commands.
