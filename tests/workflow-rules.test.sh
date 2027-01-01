@@ -3,8 +3,9 @@
 # can change the image agree, unmerged work from this repository has build
 # caches of its own, the boot check's disk has its space reserved, no
 # workflow that runs after build.yml acts on a fork's run, a failed or
-# cancelled build does not cancel a running ISO build, and the ISO workflow's
-# uploads from its hidden folder find their files.
+# cancelled build does not cancel a running ISO build, the ISO workflow's
+# uploads from its hidden folder find their files, and every check that the
+# rules for main require is a job that runs on every pull request.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -141,6 +142,34 @@ if disc != 1:
 for line in bad:
     print(line, file=sys.stderr)
 sys.exit(bool(bad))
+PY
+
+# GitHub matches a required check by the job's name. If no job reports that
+# name, or its workflow skips some pull requests, they wait for it forever.
+python3 - .github/rulesets/main.json .github/workflows/*.yml <<'PY' || fail "a check that main requires would not be reported on every pull request"
+import json
+import re
+import sys
+
+required = [
+    check["context"]
+    for rule in json.load(open(sys.argv[1]))["rules"]
+    if rule["type"] == "required_status_checks"
+    for check in rule["parameters"]["required_status_checks"]
+]
+reported = []
+for workflow in sys.argv[2:]:
+    text = open(workflow).read()
+    # Filters such as paths: are indented under pull_request:. Without any, the
+    # workflow runs on every pull request.
+    if re.search(r"^  pull_request: *(?:#.*)?\n(?!    )", text, re.M):
+        reported += re.findall(r"^    name: (.+?) *$", text, re.M)
+bad = [name for name in required if reported.count(name) != 1]
+for name in bad:
+    print(f"{name}: {reported.count(name)} jobs report it on every pull request", file=sys.stderr)
+if not required:
+    print("the rules require no check", file=sys.stderr)
+sys.exit(bool(bad) or not required)
 PY
 
 echo "ok"
