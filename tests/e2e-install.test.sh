@@ -103,11 +103,22 @@ case "${FAKE_MODE:-ok}" in
     ;;
 esac
 
+shot() {
+  printf 'e2e-boot: STAGE %s\n' "$1" >> "$serial"
+  read -r cmd arg && [ "$cmd" = "screendump" ] && write_ppm "$arg"
+}
+shot login-screen
+[ "${FAKE_MODE:-ok}" = no-desktop-shot ] || shot logged-in
 printf 'e2e-boot: failed units\n' >> "$serial"
 if [ "${FAKE_MODE:-ok}" = boot-failed-units ]; then
   printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >> "$serial"
 fi
-printf 'e2e-boot: end\ne2e-boot: PASS\n' >> "$serial"
+printf 'e2e-boot: end\n' >> "$serial"
+if [ "${FAKE_MODE:-ok}" = no-login ]; then
+  printf 'e2e-boot: FAIL the login screen refuses the password\n' >> "$serial"
+else
+  printf 'e2e-boot: PASS\n' >> "$serial"
+fi
 while read -r cmd arg; do
   case "$cmd" in
     screendump) write_ppm "$arg" ;;
@@ -127,14 +138,14 @@ run_e2e() {
 }
 
 run_e2e ok "$tmp/out-ok"
-for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png; do
+for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png step-05-logged-in.png; do
   [ -s "$tmp/out-ok/$shot" ] || { echo "FAIL: missing $shot"; exit 1; }
 done
 [ -f "$tmp/out-ok/install-serial.log" ] || { echo "FAIL: missing install-serial.log"; exit 1; }
 [ -f "$tmp/out-ok/disk-serial.log" ] || { echo "FAIL: missing disk-serial.log"; exit 1; }
 
 run_e2e noisy "$tmp/out-noisy"
-for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png; do
+for shot in step-01-live-welcome.png step-02-account-setup.png step-03-install-finished.png step-04-disk-boot.png step-05-logged-in.png; do
   [ -s "$tmp/out-noisy/$shot" ] || { echo "FAIL: noisy: missing $shot"; exit 1; }
 done
 
@@ -146,11 +157,91 @@ grep '^::warning::' "$tmp/failed-units.err" > "$tmp/warnings.got" || true
 diff -u "$tmp/warnings.want" "$tmp/warnings.got" \
   || { echo "FAIL: boot-failed-units: wrong warnings"; exit 1; }
 
-for bad in install-dead install-emergency boot-emergency missing-stage; do
+for bad in install-dead install-emergency boot-emergency missing-stage no-login no-desktop-shot; do
   if run_e2e "$bad" "$tmp/out-$bad" 2>/dev/null; then
     echo "FAIL: mode $bad must fail"; exit 1
   fi
 done
+
+run_e2e no-login "$tmp/out-reason" 2> "$tmp/reason.err" || true
+grep -qxF "ERROR: disk boot failed: the login screen refuses the password" "$tmp/reason.err" \
+  || { cat "$tmp/reason.err"; echo "FAIL: no-login: the reason is not reported"; exit 1; }
+
+# The part of e2e-install.py that runs on the installed disk, with the system it
+# looks at replaced: each thing that keeps a person from logging in must fail.
+python3 - "$root/scripts/e2e-install.py" <<'PY'
+import builtins
+import contextlib
+import grp
+import importlib.util
+import io
+import os
+import pwd
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+from unittest import mock
+
+spec = importlib.util.spec_from_file_location("e2e_install", sys.argv[1])
+e2e = importlib.util.module_from_spec(spec)
+sys.modules["e2e_install"] = e2e
+spec.loader.exec_module(e2e)
+compile(e2e.GUEST_SCRIPT, "the live session's script", "exec")
+
+# Only the PAM call itself is replaced; the login screen's test runs in a VM.
+start = e2e.BOOT_GUEST_SCRIPT.index("def password_accepted(")
+end = e2e.BOOT_GUEST_SCRIPT.index("def check():")
+script = e2e.BOOT_GUEST_SCRIPT[:start] + e2e.BOOT_GUEST_SCRIPT[end:]
+compile(e2e.BOOT_GUEST_SCRIPT, "the installed disk's script", "exec")
+
+
+def verdict(users=(e2e.TEST_USER,), admins=(e2e.TEST_USER,), accepts=(e2e.TEST_PASSWORD,),
+            seat="sddm", dm="sddm.service", left=(), desktop=True):
+    clock = [0.0]
+
+    def run(cmd, **_):
+        out, code = "", 0
+        if cmd[0] == "loginctl":
+            out = f"1 990 {seat} seat0 tty1\n"
+        elif cmd[:2] == ("systemctl", "show"):
+            out = dm + "\n"
+        elif cmd[0] == "pgrep":
+            code = 0 if desktop else 1
+        return subprocess.CompletedProcess(cmd, code, out, "")
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    printed = io.StringIO()
+    with mock.patch.object(subprocess, "run", run), \
+            mock.patch.object(time, "sleep", sleep), \
+            mock.patch.object(time, "monotonic", lambda: clock[0]), \
+            mock.patch.object(os.path, "lexists", lambda path: path in left), \
+            mock.patch.object(pwd, "getpwall", lambda: [SimpleNamespace(pw_name=user) for user in users]), \
+            mock.patch.object(grp, "getgrnam", lambda name: SimpleNamespace(gr_mem=list(admins))), \
+            mock.patch.object(builtins, "open", mock.mock_open()), \
+            contextlib.redirect_stdout(printed):
+        exec(script, {"__name__": "__main__", "password_accepted": lambda password: password in accepts})
+    return printed.getvalue().splitlines()[-1]
+
+
+if verdict() != "e2e-boot: PASS":
+    sys.exit(f"FAIL: a disk with a working login must pass: {verdict()}")
+for name, system in {
+    "no account": {"users": ()},
+    "live user left": {"users": ("live", e2e.TEST_USER)},
+    "live file left": {"left": ("/etc/sudoers.d/zz-dakota-live",)},
+    "not an administrator": {"admins": ()},
+    "password refused": {"accepts": ()},
+    "any password accepted": {"accepts": (e2e.TEST_PASSWORD, "not " + e2e.TEST_PASSWORD)},
+    "somebody already logged in": {"seat": "live"},
+    "another login screen": {"dm": "gdm.service"},
+    "no desktop": {"desktop": False},
+}.items():
+    if not verdict(**system).startswith("e2e-boot: FAIL "):
+        sys.exit(f"FAIL: a disk with this problem passes: {name}")
+PY
 
 # boot-test.py: the verdict comes from the serial port, or from QEMU stopping or
 # the time running out before there is one.

@@ -50,9 +50,8 @@ sudo bootc rollback
 sudo systemctl reboot
 ```
 
-There is no working installer for the KDE image yet
-([#6](https://github.com/Danathar/dakota-kde/issues/6)). To get it, use
-`bootc switch` from an existing system, as above.
+The installer ISO asks for the first account and installs to an empty disk. It
+is new and has only been tested in virtual machines.
 
 ## ZFS
 
@@ -105,8 +104,8 @@ building on your own computer and for the workflows.
 
 What they do not prove:
 
-- That the installer ISO can install the image from a pull request. On a pull
-  request the end-to-end workflow runs only the script tests.
+- That the installer ISO can install the image from a pull request. The ISO is
+  tested with the image that `main` published.
 - That updating an installed system works.
 - That each KDE program and setting works. The boot test only checks that a
   Plasma session starts and stays up.

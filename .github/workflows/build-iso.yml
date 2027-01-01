@@ -1,12 +1,13 @@
 name: Build the live ISO
 
 # Builds a live ISO of the image that build.yml pushed, boots it in QEMU
-# until the desktop is up, and keeps it as an Actions artifact for 14 days.
+# until the desktop is up, installs from it to an empty disk, logs in on the
+# installed disk, and keeps the ISO as an Actions artifact for 14 days.
 # Nothing publishes the ISO.
 #
-# The ISO is Dakota's live ISO: `just iso` runs Dakota's build script from
-# dakota.bst:iso/tools.bst, which comes from Bluefin's cache. Nothing is
-# compiled here. A system installed from the ISO follows
+# The ISO is Dakota's live ISO with a KDE live session (iso/): `just iso` runs
+# Dakota's build script from dakota.bst:iso/tools.bst, which comes from
+# Bluefin's cache. Nothing is compiled here. A system installed from the ISO follows
 # ghcr.io/<owner>/<repository>:latest. See docs/iso.md.
 
 on:
@@ -79,7 +80,7 @@ jobs:
       - name: Install QEMU and enable KVM
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq skopeo qemu-system-x86 qemu-utils ovmf
+          sudo apt-get install -y -qq skopeo qemu-system-x86 qemu-utils ovmf imagemagick
           sudo chmod 666 /dev/kvm
 
       - name: Image name
@@ -129,6 +130,22 @@ jobs:
         run: |
           sudo rm -rf "${HOME}/.cache/buildstream"
           just iso-test
+
+      # Below the job's limit, so that a hung install is named and the logs upload.
+      - name: Install from the ISO and log in on the installed disk
+        timeout-minutes: 50
+        env:
+          BUILD_IMAGE_NAME: ${{ steps.name.outputs.name }}
+        run: just e2e-install
+
+      - name: Upload the install test's screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iso-install-test
+          path: e2e-out
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Upload the boot log
         if: always()

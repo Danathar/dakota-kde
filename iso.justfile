@@ -4,7 +4,8 @@
 # projectbluefin/dakota), built from your published image. Everything it
 # needs comes through the dakota.bst junction: dakota.bst:iso/tools.bst holds
 # the build script, the installer and the tools, and it comes from Bluefin's
-# cache. You build nothing.
+# cache. You build nothing. iso/build-kde.py runs that script and gives the
+# ISO a KDE live session.
 #
 #   just iso                 # ISO of ghcr.io/<owner>/<image>:latest
 #   just iso-local           # ISO of localhost/<image>:latest (after just build)
@@ -93,10 +94,11 @@ iso image="" origin="":
         --mount "/src/${dir}/image" /image \
         --mount "/src/${dir}/work" /build \
         --mount "/src/${dir}/out" /out \
+        --mount /src/iso /kde \
         dakota.bst:iso/tools.bst -- \
         env WORK=/build ROOT_WORK=/build TMPDIR=/build \
         SOURCE_DATE_EPOCH={{iso_source_date_epoch}} \
-        python3 /usr/libexec/dakota-live-iso/build.py /image /out "$origin"
+        python3 /kde/build-kde.py /image /out "$origin"
 
     for f in "$dir"/out/dakota-live*; do
         mv "$f" "$dir/${image_name}-live${f##*/dakota-live}"
