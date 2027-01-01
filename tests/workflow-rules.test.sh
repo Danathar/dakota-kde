@@ -99,4 +99,10 @@ done
 grep -qF "(github.event.workflow_run.conclusion || 'success') == 'success' && 'build' || github.run_id" .github/workflows/build-iso.yml \
     || fail "a failed or cancelled build can cancel a running ISO build"
 
+# The script tests need no extra room, so a run that builds no ISO skips the
+# slow disk cleanup.
+cleanup=$(grep -A1 -F -- '- name: Free disk space' .github/workflows/e2e.yml) || fail "e2e.yml has no disk cleanup"
+[[ "$cleanup" == *"if: steps.setup.outputs.ready == 'true' && steps.installer.outputs.test == 'true'" ]] \
+    || fail "e2e.yml frees disk space in runs that build no ISO"
+
 echo "ok"
