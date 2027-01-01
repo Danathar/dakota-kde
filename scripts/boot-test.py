@@ -200,8 +200,9 @@ def main():
         results.append(check("GNOME Shell is not in the image", not os.path.exists("/usr/bin/gnome-shell")))
         ok("useradd", "-m", USER)
         # Running it, not only finding it, also catches a missing library.
+        # su, because the image's util-linux is built without runuser.
         results.append(check("file manager runs", ok(
-            "runuser", "-u", USER, "--", "env", "QT_QPA_PLATFORM=offscreen", "/usr/bin/dolphin", "--version")))
+            "su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/dolphin --version", USER)))
         os.makedirs("/etc/sddm.conf.d", exist_ok=True)
         with open("/etc/sddm.conf.d/zz-boot-test.conf", "w") as conf:
             conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")
