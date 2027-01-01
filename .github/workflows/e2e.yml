@@ -92,6 +92,7 @@ jobs:
           tests/pin-junction.test.sh
           tests/check-examples.test.sh
           tests/kde-example.test.sh
+          tests/aurora-setup.test.sh
           tests/update-dakota.test.sh
           tests/update-kde.test.sh
           tests/update-bst-ci.test.sh

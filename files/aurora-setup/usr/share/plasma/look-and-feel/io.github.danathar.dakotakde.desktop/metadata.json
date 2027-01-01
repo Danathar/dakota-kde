@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Dakota KDE and Aurora contributors"
+            }
+        ],
+        "Category": "",
+        "Description": "Breeze Dark with this image's panel",
+        "Id": "io.github.danathar.dakotakde.desktop",
+        "License": "GPLv2+",
+        "Name": "Dakota KDE",
+        "Version": "1.0",
+        "Website": "https://github.com/danathar/dakota-kde"
+    },
+    "X-Plasma-RootContainmentLayout": "org.kde.plasma.desktop-layout.js",
+    "X-Plasma-MainScript": "defaults"
+}

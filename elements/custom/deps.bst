@@ -10,6 +10,9 @@ depends:
   - custom/files.bst
   # KDE Plasma with the SDDM login screen.
   - custom/desktop.bst
+  # Aurora's KDE setup and the programs that go with it (docs/aurora.md).
+  - custom/aurora-setup.bst
+  - custom/kde-extras.bst
   # OpenZFS. Its kernel modules come with the kernel (custom/kernel-modules.bst).
   - custom/zfs.bst
 

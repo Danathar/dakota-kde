@@ -34,6 +34,20 @@
 
 [docs/agent-tasks/README.md]
 
+[docs/aurora.md]
+## What a new user gets
+  prose: unchecked: the settings; tests/aurora-setup.test.sh and scripts/boot-test.py check them in the files and in the image, not on this page
+## Programs
+  joined: tests/aurora-setup.test.sh
+### Browser integration and the Flatpak sandbox
+  prose: unchecked: which module is left out, how Firefox can still start the program and why; scripts/boot-test.py checks the image, not this page
+## Commands and terminal
+  prose: unchecked: the ujust commands that were added, changed and hidden
+## What was left out
+  prose: unchecked: which parts of Aurora are missing and why
+## How it is checked
+  prose: unchecked: what the file test and the boot test look at
+
 [docs/ddi.md]
 ## Build the example
   prose: unchecked: the build script, the DDI workflow and the sysupdate dry-run test; the DDI tests read the example, not this page
@@ -172,7 +186,7 @@
 ## Goal
   prose: narrative: the aim and the issues that track it
 ## Where it stands
-  prose: unchecked: that deps.bst does not add KDE Plasma
+  prose: unchecked: that deps.bst adds KDE Plasma and the Aurora-style setup
 ## Principles the repository already follows
   prose: unchecked: cache, update and signing practice
 ## Roadmap

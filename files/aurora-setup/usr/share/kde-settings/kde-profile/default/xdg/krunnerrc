@@ -1,0 +1,7 @@
+[General]
+FreeFloating=true
+
+[Plugins]
+# Search Bazaar for programs to install, not Discover, which is not here.
+krunner_appstreamEnabled=false
+bazaarrunnerEnabled=true

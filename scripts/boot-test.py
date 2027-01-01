@@ -7,7 +7,8 @@ A check runs inside the guest and reports on the serial port. Every image must
 reach its display manager, show a greeter on the screen and get a network. An
 image that contains Plasma must also use SDDM, contain no GNOME Shell, have a
 file manager that runs, and keep a Plasma session of a test user running with
-the administrator password prompt in it. Screenshots and logs go to OUTDIR.
+the administrator password prompt in it. That session must have this image's KDE
+setup (docs/aurora.md). Screenshots and logs go to OUTDIR.
 
 With --update-to, the disk holds an older image. It is booted once to run
 `bootc upgrade` and restart, which changes the disk, and then booted again for
@@ -50,6 +51,10 @@ UPDATE_TO = os.environ.get("BOOT_TEST_UPDATE_TO", "")
 STEP = os.environ.get("BOOT_TEST_STEP", "")
 UPDATING = STEP == "update"
 ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+# What a new user must get (docs/aurora.md).
+THEME = "io.github.danathar.dakotakde.desktop"
+PANEL = ("launchers=preferred://browser,applications:io.github.kolunmi.Bazaar.desktop,"
+         "applications:org.kde.konsole.desktop,preferred://filemanager")
 POOL = "boottest"
 ZFS_DISK = "/dev/disk/by-id/virtio-zfs-scratch"
 ZFS_DATA = bytes(range(256)) * 32768
@@ -90,6 +95,44 @@ def running(name):
 def check(name, good):
     say(("ok " if good else "FAILED ") + name)
     return good
+
+
+def setting(name, text):
+    """Whether a settings file of the test user has the text. Plasma saves late."""
+    path = os.path.expanduser("~" + USER) + "/.config/" + name
+    return wait(60, lambda: text in out("cat", path))
+
+
+def check_setup():
+    """The KDE setup of a new user, the extra programs and the commands."""
+    results = [
+        check("the desktop theme is this image's", setting("kdedefaults/package", THEME)),
+        check("the panel has this image's programs", setting("plasma-org.kde.plasma.desktop-appletsrc", PANEL)),
+        # Konsole is not among Plasma's own favourites.
+        check("the start menu has this image's favourites",
+              setting("kactivitymanagerd-statsrc", "org.kde.konsole.desktop")),
+    ]
+    for name in ("kate", "ksystemlog", "fish", "plasma-browser-integration-host"):
+        results.append(check(name + " is in the image", ok("sh", "-c", "command -v " + name)))
+    # It lets a browser from Flathub start programs outside its sandbox.
+    found = out("find", "/usr", "-name", "browserintegrationflatpakintegrator.so")
+    results.append(check("the module that opens the browser sandbox is not in the image", not found))
+    # Firefox from Flathub can start the host through a proxy, with an argument.
+    wrapper = "/usr/libexec/plasma-browser-integration-host-no-args"
+    manifests = ("/usr/lib/mozilla/native-messaging-hosts", "/etc/chromium/native-messaging-hosts")
+    results.append(check("browsers start the integration host without arguments",
+                         ok("test", "-x", wrapper) and all(
+                             f'"path": "{wrapper}"' in out("cat", folder + "/org.kde.plasma.browser_integration.json")
+                             for folder in manifests)))
+    commands = out("ujust", "--list")
+    results.append(check("ujust lists this image's commands", "dakota-cli" in commands))
+    results.append(check("ujust lists no command for Bluefin only", "bluefin-cli" not in commands))
+    # Licence texts name Aurora on purpose.
+    names = out("grep", "-rIlE", "getaurora|get-aurora-dev", "--exclude-dir=licenses", "/etc", "/usr/share")
+    if names:
+        say("files that name Aurora: " + " ".join(names.split()))
+    results.append(check("no file presents Aurora as this image", not names))
+    return results
 
 
 def booted_digest():
@@ -224,6 +267,9 @@ def main():
             results.append(check("administrator password prompt keeps running", first and agent() == first))
         say("SHOT plasma")
         time.sleep(4)
+        # The update test boots published images, which can be older than this check.
+        if not UPDATE_TO:
+            results += check_setup()
         if not all(results):
             say("journal of the session follows")
             print(out("journalctl", "-b", "--no-pager", "-n", "150", "-u", "sddm.service", "_UID=" + out("id", "-u", USER)), flush=True)

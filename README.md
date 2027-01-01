@@ -12,9 +12,9 @@
 instead of GNOME, built with [BuildStream](https://buildstream.build/), with
 KDE set up the way [Aurora](https://getaurora.dev/) does it.
 
-That is the goal, and it is not reached yet. The image has a plain KDE Plasma
-desktop with the SDDM login screen in place of GNOME. The Aurora-style setup
-([#8](https://github.com/Danathar/dakota-kde/issues/8)) and an installer for
+That is the goal, and it is not reached yet. The image has KDE Plasma with
+Aurora's panel, look, programs and commands, and the SDDM login screen. The
+parts that [docs/aurora.md](docs/aurora.md) lists as missing and an installer for
 the KDE image ([#6](https://github.com/Danathar/dakota-kde/issues/6)) are not
 finished.
 
@@ -95,7 +95,12 @@ building on your own computer and for the workflows.
   display manager, show a greeter and get a network. The login screen must be
   SDDM, GNOME Shell must be absent, the Dolphin file manager must run, and a
   Plasma session must keep running with the administrator password prompt in
-  it.
+  it. A new user must get this image's theme, panel and start menu favourites.
+  Kate, KSystemLog, fish and the Plasma browser integration must be there,
+  without its module for Flathub browsers, browsers must start the integration
+  program without arguments,
+  `ujust` must list this image's commands, and no file may link to Aurora
+  ([details](docs/aurora.md#how-it-is-checked)).
 - After a change reaches `main`, the image is built, linted, installed and booted
   the same way, then pushed and signed. A change that cannot affect the image
   or its boot check does not start that build.
@@ -107,8 +112,10 @@ What they do not prove:
 - That the installer ISO can install the image from a pull request. The ISO is
   tested with the image that `main` published.
 - That updating an installed system works.
-- That each KDE program and setting works. The boot test does not type a
-  password into the prompt or open a folder in the file manager.
+- That each KDE program and setting works. The boot test checks the main
+  settings and that some programs are present. It does not type a password into
+  the prompt, open a folder in the file manager, wait for the Flathub installs
+  or run `ujust` commands.
 
 ## About this project
 
@@ -141,7 +148,9 @@ Learn more: [Hive](https://github.com/hivecommons/hive) ·
 - [Tromso](https://github.com/tuna-os/tromso), the source of the KDE Plasma
   build that this project uses.
 - [KDE](https://kde.org/), who make Plasma.
-- [Aurora](https://getaurora.dev/), whose KDE setup this project aims to follow.
+- [Aurora](https://getaurora.dev/), whose KDE setup this project follows. The
+  settings and commands adapted from it are listed in
+  [the notice](files/aurora-setup/usr/share/licenses/aurora-common/NOTICE).
 
 This project is not affiliated with or endorsed by any of them.
 
@@ -161,6 +170,12 @@ examples and documentation that came from the template, including the files in
 [Bluefin Dakota](https://github.com/projectbluefin/dakota), remain available
 under the MIT license. The original notice is kept in
 [LICENSE.MIT](LICENSE.MIT).
+
+The files adapted from [Aurora](https://github.com/get-aurora-dev/common) are
+under the Apache License 2.0. The
+[license](files/aurora-setup/usr/share/licenses/aurora-common/LICENSE) and
+[notice](files/aurora-setup/usr/share/licenses/aurora-common/NOTICE) are also in
+the image, in `/usr/share/licenses/aurora-common`.
 
 The combined work, the template together with this project's changes and
 additions, is distributed under GPL-3.0. The software inside the built image

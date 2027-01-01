@@ -17,9 +17,8 @@ setup).
 ## Where it stands
 
 - The repository was set up from an image template.
-- Despite the name, `elements/custom/deps.bst` does not add KDE Plasma today.
-  A KDE example is in `examples/desktops/kde/`; [desktops](desktops.md)
-  describes the examples.
+- `elements/custom/deps.bst` adds KDE Plasma with the SDDM login screen, and
+  the [Aurora-style setup](aurora.md).
 
 ## Principles the repository already follows
 

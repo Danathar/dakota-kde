@@ -1,0 +1,6 @@
+[Wayland]
+# Off: pasting selected text with the middle mouse button.
+EnablePrimarySelection=false
+
+[Plugins]
+blurEnabled=true

@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Restart into Windows once. Run as root; `ujust configure-boot-to-windows`
+# adds a menu entry that asks for the password.
+set -euo pipefail
+
+# "Boot0003* Windows Boot Manager" -> 0003
+boot_number=$(efibootmgr | sed -nE 's/^Boot([0-9A-Fa-f]{4})\*? Windows.*/\1/p' | head -n 1)
+if [ -z "$boot_number" ]; then
+    echo "Cannot find a Windows entry in the UEFI boot menu." >&2
+    exit 1
+fi
+
+efibootmgr -q -n "$boot_number"
+systemctl reboot

@@ -1,0 +1,108 @@
+# The programs that every system gets from Flathub, taken from Aurora's list.
+# elements/custom/aurora-setup.bst removes Bluefin's list for GNOME.
+
+[Flatpak Preinstall com.github.tchx84.Flatseal]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall io.github.DenysMb.Kontainer]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall io.github.flattool.Warehouse]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall io.github.kolunmi.Bazaar]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.deskflow.deskflow]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.fcitx.Fcitx5]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.fcitx.Fcitx5.Addon.Chewing]
+Branch=stable
+IsRuntime=true
+
+[Flatpak Preinstall org.fcitx.Fcitx5.Addon.ChineseAddons]
+Branch=stable
+IsRuntime=true
+
+[Flatpak Preinstall org.fcitx.Fcitx5.Addon.Hangul]
+Branch=stable
+IsRuntime=true
+
+[Flatpak Preinstall org.fcitx.Fcitx5.Addon.Mozc]
+Branch=stable
+IsRuntime=true
+
+[Flatpak Preinstall org.fcitx.Fcitx5.Addon.Unikey]
+Branch=stable
+IsRuntime=true
+
+[Flatpak Preinstall org.fkoehler.KTailctl]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.gnome.DejaDup]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.gnome.Firmware]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.gtk.Gtk3theme.Breeze]
+Branch=3.22
+IsRuntime=true
+
+[Flatpak Preinstall org.kde.gwenview]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.haruna]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.kcalc]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.kclock]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.kweather]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.okular]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.qrca]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.kde.skanpage]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.mozilla.thunderbird]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.mozilla.firefox]
+Branch=stable
+IsRuntime=false
+
+# Video decoding on Intel graphics in Firefox. The branch follows the runtime
+# that Firefox uses.
+[Flatpak Preinstall org.freedesktop.Platform.VAAPI.Intel]
+Branch=25.08
+IsRuntime=true

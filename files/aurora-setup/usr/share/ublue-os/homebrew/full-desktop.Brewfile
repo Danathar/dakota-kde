@@ -1,0 +1,12 @@
+# More KDE programs: run `ujust bbrew` and choose full-desktop.
+flatpak "org.kde.elisa"
+flatpak "org.kde.kasts"
+flatpak "org.kde.kamoso"
+flatpak "org.kde.CrowTranslate"
+flatpak "org.kde.marknote"
+flatpak "org.kde.alligator"
+flatpak "org.kde.tokodon"
+flatpak "org.kde.neochat"
+flatpak "org.kde.keysmith"
+flatpak "org.kde.merkuro"
+flatpak "org.kde.kid3"

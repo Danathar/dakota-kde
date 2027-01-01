@@ -404,8 +404,21 @@ real_exists = os.path.exists
 ran = []
 
 
+SETUP = {
+    "package": "io.github.danathar.dakotakde.desktop",
+    "plasma-org.kde.plasma.desktop-appletsrc":
+        "launchers=preferred://browser,applications:io.github.kolunmi.Bazaar.desktop,"
+        "applications:org.kde.konsole.desktop,preferred://filemanager\n",
+    "kactivitymanagerd-statsrc": "ordering=preferred://browser,org.kde.konsole.desktop\n",
+    "ujust": " - dakota-cli\n",
+    "grep": "",
+    "find": "",
+    "org.kde.plasma.browser_integration.json": '"path": "/usr/libexec/plasma-browser-integration-host-no-args",\n',
+}
+
+
 def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
-          restarts=False, image=OLD, env=None, outputs=None, data=b""):
+          restarts=False, image=OLD, env=None, outputs=None, data=b"", setup=None):
     """Run the guest's check and return what it prints."""
     clock = [0.0]
     ran.clear()
@@ -428,6 +441,8 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
             out = dm + "\n"
         elif cmd[:2] == ("bootc", "status"):
             out = json.dumps({"status": {"booted": {"image": {"imageDigest": image}}}})
+        elif name in ("cat", "ujust", "grep", "find"):
+            out = {**SETUP, **(setup or {})}[os.path.basename(cmd[-1]) if name == "cat" else name]
         elif name == "lsblk":
             out = "/dev/vda\n/dev/vda1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b\n"
         return subprocess.CompletedProcess(cmd, int(failed), out, "")
@@ -479,6 +494,26 @@ for part in ("plasmashell", "kwin_wayland"):
     lines = guest(files={PLASMA}, broken={part})
     if "boot-test: FAILED Plasma session starts" not in lines or lines[-1] != "boot-test: FAIL":
         sys.exit(f"FAIL: guest check passes without {part}:\n" + "\n".join(lines))
+
+# The KDE setup of a new user, the extra programs and the commands.
+for failed, wrong in {
+    "the desktop theme is this image's": {"package": "org.kde.breeze.desktop"},
+    "the panel has this image's programs": {
+        "plasma-org.kde.plasma.desktop-appletsrc": "launchers=applications:org.kde.discover.desktop\n"},
+    "the start menu has this image's favourites": {"kactivitymanagerd-statsrc": "ordering=preferred://browser\n"},
+    "ujust lists this image's commands": {"ujust": " - update\n"},
+    "ujust lists no command for Bluefin only": {"ujust": " - dakota-cli\n - bluefin-cli\n"},
+    "no file presents Aurora as this image": {"grep": "/usr/share/x\n"},
+    "the module that opens the browser sandbox is not in the image": {
+        "find": "/usr/lib/qt6/plugins/kf6/kded/browserintegrationflatpakintegrator.so\n"},
+    "browsers start the integration host without arguments": {
+        "org.kde.plasma.browser_integration.json": '"path": "/usr/bin/plasma-browser-integration-host",\n'},
+}.items():
+    expect("FAIL", failed, files={PLASMA}, setup=wrong)
+expect("FAIL", "browsers start the integration host without arguments", files={PLASMA},
+       broken={"test -x /usr/libexec/plasma-browser-integration-host-no-args"})
+for name in ("kate", "ksystemlog", "fish", "plasma-browser-integration-host"):
+    expect("FAIL", f"{name} is in the image", files={PLASMA}, broken={"command -v " + name})
 
 # An update: it must finish, restart the guest, and be what runs afterwards.
 updating = {"BOOT_TEST_UPDATE_TO": NEW, "BOOT_TEST_STEP": "update"}
