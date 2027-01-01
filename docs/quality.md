@@ -5,7 +5,7 @@ Where to look today. There is no combined dashboard or generated report.
 | Signal | Where |
 | --- | --- |
 | Image build (push to `main`, daily, pull requests that can change the image) | **Actions → Build the image** |
-| Update of an installed system: the newest older published image is installed, updated to `:latest`, restarted and checked (daily, and pull requests that change the test) | **Actions → Update an installed system**. Its `cannot update` job installs a system that cannot get updates and passes only if the test notices |
+| Update of an installed system: the newest older published image with different content is installed, updated to `:latest`, restarted and checked (daily, and pull requests that change the test) | **Actions → Update an installed system**. Its `cannot update` job installs a system that cannot get updates and passes only if the test notices |
 | ISO build and boot test | **Actions → Build the live ISO** |
 | Pull request checks | the pull request's **Checks** tab: `Image gate` (required: image build and boot test), lint, build estimate, shellcheck, examples, zizmor, script tests (**End-to-end screenshots**) |
 | Action pins, matching `BST2_IMAGE` and bst-ci pins, zizmor (daily) | **Actions → nightly-compliance** |

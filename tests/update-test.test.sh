@@ -21,7 +21,9 @@ cat > "$tmp/bin/fallocate" <<'F'
 #!/usr/bin/env bash
 : > "${!#}"
 F
-# $TAGS holds "tag=digest" words.
+# $TAGS holds "tag=digest" words. An image's layers are named after its digest up
+# to the first "-", so "new" and "new-rebuilt" are two builds of the same content.
+# The image "unreadable" has no layer list.
 cat > "$tmp/bin/skopeo" <<'F'
 #!/usr/bin/env bash
 ref="${!#}"
@@ -30,7 +32,19 @@ if [ "$1" = list-tags ]; then
   exit
 fi
 for pair in $TAGS; do
-  if [ "${ref##*:}" = "${pair%%=*}" ]; then echo "sha256:${pair#*=}"; exit; fi
+  digest=${pair#*=}
+  case "$ref" in
+    *@sha256:"$digest" | *:"${pair%%=*}") ;;
+    *) continue ;;
+  esac
+  if [ "$2" != --config ]; then
+    echo "sha256:$digest"
+  elif [ "$digest" = unreadable ]; then
+    echo '{}'
+  else
+    printf '{"rootfs": {"diff_ids": ["sha256:base", "sha256:%s"]}}\n' "${digest%%-*}"
+  fi
+  exit
 done
 exit 1
 F
@@ -76,6 +90,12 @@ grep -qx "$image@sha256:old" "$tmp/podman.argv" || fail "it does not install the
 grep -qF 'boot partition before the update: 900 of 1000 MiB free' "$tmp/summary" \
   || fail "the summary does not show the free space of the boot partition"
 
+# A rebuild of the same content has another digest, but bootc refuses to update to
+# it, so the test has to start from an image before it.
+update_test pass "latest=new 20260103=new 20260102=new-rebuilt 20260101=old" \
+  || fail "a good update must pass when the newest older image has the same content"
+grep -qx "$image@sha256:old" "$tmp/podman.argv" || fail "it installs an image with the content of the update"
+
 # The install differs from the one of build.yml only in the image it follows.
 want="$(sed -n '/bootc install to-disk/,/^ *sudo chown /p' "$root/.github/workflows/build.yml" \
   | sed -e 's/.*bootc install to-disk//' -e '/sudo chown/d' | tr -s ' \\\n' '\n' | sed '/^$/d')"
@@ -83,8 +103,12 @@ got="$(sed -e '1,/^to-disk$/d' "$tmp/podman.argv" | head -n -2)"
 [ -n "$want" ] || fail "cannot read the install options of build.yml"
 [ "$want" = "$got" ] || fail "the install options differ from build.yml: $(diff <(echo "$want") <(echo "$got"))"
 
-must_fail "no dated tag of $image differs from $image:latest" pass "latest=new 20260103=new notes=old"
-[ ! -e "$tmp/podman.argv" ] || fail "it installs an image although none is older"
+for tags in "20260103=new notes=old" "20260103=new 20260102=new-rebuilt notes=old"; do
+  must_fail "no dated tag of $image differs in content from $image:latest" pass "latest=new $tags"
+  [ ! -e "$tmp/podman.argv" ] || fail "it installs an image although none has other content"
+done
+must_fail "cannot read the layers of $image:latest" pass "latest=unreadable 20260102=old"
+must_fail "cannot read the layers of $image:20260102" pass "latest=new 20260102=unreadable 20260101=old"
 must_fail "cannot read $image:latest" pass "20260102=old"
 for mode in not-updated no-network no-result; do
   must_fail "the update from sha256:old (20260102) to sha256:new failed" "$mode" "$published"
