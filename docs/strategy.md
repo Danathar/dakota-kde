@@ -9,8 +9,8 @@ rest comes from Bluefin's public cache. See the [README](../README.md).
 ## Goal
 
 Dakota with KDE Plasma instead of GNOME, set up the way
-[Aurora](https://getaurora.dev/) does it. The Aurora-style setup is
-tracked in [#8](https://github.com/Danathar/dakota-kde/issues/8).
+[Aurora](https://getaurora.dev/) does it. What that setup includes
+and leaves out is in [The Aurora setup](aurora.md).
 
 ## Where it stands
 
