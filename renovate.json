@@ -7,20 +7,46 @@
   ],
   "packageRules": [
     {
-      "description": "Wait a week before proposing a new release of a tool that a workflow runs, so that a compromised one has time to be found and pulled. Same as the cooldown in .github/dependabot.yml.",
+      "description": "Wait a week before proposing a new release of an action or a tool that a workflow runs, so that a compromised one has time to be found and pulled.",
       "matchManagers": [
         "github-actions"
       ],
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Dependabot updates the GitHub Actions (.github/dependabot.yml). The bst-ci reusable workflows are moved by the custom manager below, together with the Justfile.",
+      "description": "One pull request for all routine action updates. A digest update is a pinned tag, such as v1, that has moved to another commit. groupSlug replaces the one that group:allNonMajor sets, which would put the actions in that preset's branch.",
       "matchManagers": [
         "github-actions"
       ],
       "matchDepTypes": [
         "action",
         "workflow"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "GitHub Actions",
+      "groupSlug": "github-actions"
+    },
+    {
+      "description": "A person decides on a major update: Renovate opens it on its own and never merges it.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The custom manager below moves the bst-ci reusable workflows, together with the Justfile, so the built-in manager leaves them alone.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "tuna-os/bst-ci"
       ],
       "enabled": false
     }

@@ -150,20 +150,79 @@ for name in sys.stdin.read().split():
 ' "$root" "$pin" <"$tmp/pin-files"
 done
 
-# Each kind of update has one bot: Dependabot has the GitHub Actions without
-# bst-ci, and Renovate has bst-ci without the GitHub Actions.
-grep -qF 'package-ecosystem: github-actions' "$root/.github/dependabot.yml" ||
-  fail "Dependabot does not update the GitHub Actions"
-grep -qF 'dependency-name: tuna-os/bst-ci' "$root/.github/dependabot.yml" ||
-  fail "Dependabot updates bst-ci too"
+# Each kind of update has one bot, and it is Renovate. Another bot's settings
+# would propose the same updates a second time.
+for other in .github/dependabot.yml .github/dependabot.yaml; do
+  [ ! -e "$root/$other" ] || fail "$other: a second bot proposes updates"
+done
+# Work out what renovate.json does with every action in the workflows. The
+# built-in manager must move each one except bst-ci, which only the custom
+# manager may move.
 python3 -c '
-import json, sys
+import json, pathlib, re, sys
 
-rules = json.load(open(sys.argv[1]))["packageRules"]
-off = {"matchManagers": ["github-actions"], "matchDepTypes": ["action", "workflow"], "enabled": False}
-if not any({k: v for k, v in rule.items() if k != "description"} == off for rule in rules):
-    sys.exit("FAIL: Renovate updates the GitHub Actions too")
-' "$root/renovate.json"
+root = pathlib.Path(sys.argv[1])
+config = json.load(open(root / "renovate.json"))
+
+def check(ok, message):
+    if not ok:
+        sys.exit("FAIL: " + message)
+
+def settings(dep, dep_type, update):
+    have = {"matchManagers": "github-actions", "matchDepTypes": dep_type,
+            "matchPackageNames": dep, "matchUpdateTypes": update}
+    result = {}
+    for rule in config["packageRules"]:
+        matchers = {k: v for k, v in rule.items() if k.startswith("match")}
+        check(set(matchers) <= set(have), f"this test cannot read the rule {matchers}")
+        if all(have[k] in v for k, v in matchers.items()):
+            result.update((k, v) for k, v in rule.items() if k not in matchers)
+    return result
+
+check(config.get("enabled", True), "Renovate is turned off")
+check("github-actions" in config.get("enabledManagers", ["github-actions"]),
+      "Renovate does not read the workflows")
+check(not config.get("github-actions") and not config.get("ignoreDeps"),
+      "this test cannot read github-actions or ignoreDeps settings")
+check("schedule:weekly" in config["extends"], "Renovate does not run weekly")
+check(not config.get("automerge"), "Renovate merges its own pull requests")
+
+uses = re.compile(r"^\s*(?:-\s+)?uses:\s+(?!\./)([^@\s]+)@(\S+)(.*)$")
+custom = [m for manager in config["customManagers"] for m in manager["matchStrings"]]
+seen = set()
+for path in sorted((root / ".github/workflows").glob("*.y*ml")):
+    for line in path.read_text().splitlines():
+        hit = uses.match(line)
+        if not hit:
+            continue
+        target, ref, comment = hit.groups()
+        dep = "/".join(target.split("/")[:2])
+        dep_type = "workflow" if "/.github/workflows/" in target else "action"
+        by_custom = any(re.search(m.replace("(?<", "(?P<"), line) for m in custom)
+        seen.add(dep)
+        for update in ("major", "minor", "patch", "digest"):
+            got = settings(dep, dep_type, update)
+            builtin = got.get("enabled", True)
+            check(builtin + by_custom == 1,
+                  f"{dep}: {update} updates are moved by {builtin + by_custom} managers")
+            if not builtin:
+                continue
+            check(got.get("minimumReleaseAge") == "7 days", f"{dep}: no 7-day wait for {update}")
+            check(not got.get("automerge"), f"{dep}: {update} updates merge on their own")
+            group = (got.get("groupName"), got.get("groupSlug"))
+            if update == "major":
+                check(group == (None, None), f"{dep}: major updates are grouped")
+            else:
+                check(group == ("GitHub Actions", "github-actions"),
+                      f"{dep}: {update} updates are not in the actions pull request")
+        # Renovate reads the version in the comment to move the commit with it.
+        if dep != "tuna-os/bst-ci":
+            check(re.fullmatch(r"[0-9a-f]{40}", ref) and re.match(r"\s+#\s*v\d", comment),
+                  f"{path.name}: {dep} is not a commit with its version beside it")
+
+for dep in ("projectbluefin/actions", "actions/checkout", "tuna-os/bst-ci"):
+    check(dep in seen, f"no workflow uses {dep}")
+' "$root"
 if grep -rlE 'scripts/update-bst-ci\.sh' "$root/.github/workflows"; then
   fail "a workflow moves the bst-ci pins too"
 fi

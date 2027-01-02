@@ -90,10 +90,9 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 | The image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
 | **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. Also **Allow auto-merge** and a rule on `main` that requires `Image gate` (see below) |
 | **Update KDE** does the same for KDE Plasma: the newest [Tromso](https://github.com/tuna-os/tromso) commit whose own build passed | weekly, three days after Update Dakota | the same as Update Dakota |
-| Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), and the runner and zizmor versions in the workflows | weekly | the [Renovate app](https://github.com/apps/renovate) |
-| Dependabot opens a pull request for the GitHub Actions | weekly | nothing |
+| Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), the GitHub Actions, and the runner and zizmor versions in the workflows. A major action update comes in its own pull request | weekly | the [Renovate app](https://github.com/apps/renovate) |
 
-Each kind of update has one bot. Renovate and Dependabot do not turn on
+Each kind of update has one bot. The bots do not turn on
 auto-merge: somebody merges their pull requests. A pull request from **Update
 Dakota** or **Update KDE** whose image does not build or boot stays open with a
 failed `Image gate`.
