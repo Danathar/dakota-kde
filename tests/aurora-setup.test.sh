@@ -146,9 +146,39 @@ done
 for script in "$files/usr/bin/boot-to-windows" "$files/usr/libexec/ublue-brew-trust-brewfile"; do
     [ -x "$script" ] || fail "$script is not executable"
 done
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+# boot-to-windows restarts into the Windows entry. Without one, or when the
+# firmware refuses it, the computer must not restart.
+mkdir "$tmp/bin"
+cat > "$tmp/bin/efibootmgr" <<'EOF'
+#!/usr/bin/env bash
+if [ $# -eq 0 ]; then printf '%s\n' "$ENTRIES"; exit; fi
+echo "efibootmgr $*" >> "$CALLS"
+[ -z "${REFUSES:-}" ]
+EOF
+cat > "$tmp/bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+echo "systemctl $*" >> "$CALLS"
+EOF
+chmod +x "$tmp/bin/"*
+boot_to_windows() { # what efibootmgr lists
+    : > "$tmp/calls"
+    PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" ENTRIES="$1" bash "$files/usr/bin/boot-to-windows" 2> "$tmp/err"
+}
+linux=$'BootCurrent: 0001\nBootOrder: 0001,001A\nBoot0001* Linux Boot Manager'
+windows="$linux"$'\nBoot001A* Windows Boot Manager'
+boot_to_windows "$windows" || fail "boot-to-windows fails with a Windows entry"
+[ "$(paste -sd, "$tmp/calls")" = "efibootmgr -q -n 001A,systemctl reboot" ] \
+    || fail "boot-to-windows runs: $(paste -sd, "$tmp/calls")"
+if boot_to_windows "$linux"; then fail "boot-to-windows passes without a Windows entry"; fi
+[ ! -s "$tmp/calls" ] || fail "boot-to-windows without a Windows entry runs: $(paste -sd, "$tmp/calls")"
+grep -qF "Cannot find a Windows entry" "$tmp/err" || fail "boot-to-windows does not say what is missing"
+if REFUSES=1 boot_to_windows "$windows"; then fail "boot-to-windows ignores a refused entry"; fi
+if grep -q reboot "$tmp/calls"; then fail "boot-to-windows restarts although the entry was refused"; fi
+
 if command -v just >/dev/null; then
     # As in Bluefin's 00-entry.just: this file first, then the shared recipes.
-    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     cat > "$tmp/shared.just" <<'EOF'
 alias rollback-helper := rebase-helper
 bluefin-cli:

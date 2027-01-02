@@ -44,6 +44,7 @@ EOF
 cat >"$tmp/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$CALL_LOG/curl"
+[ -z "${CURL_FAILS:-}" ] || exit 22
 printf 'archive contents\n'
 EOF
 cat >"$tmp/bin/sha256sum" <<'EOF'
@@ -78,5 +79,10 @@ cp "$tmp/r/elements/dakota.bst" "$tmp/before"
 export GH_SHA=
 expect_exit 1 run_update
 cmp -s "$tmp/before" "$tmp/r/elements/dakota.bst" || fail "no-run failure changed dakota.bst"
+
+# A failed download still has a checksum, the one of nothing.
+export GH_SHA="$LATEST"
+if CURL_FAILS=1 run_update >/dev/null 2>&1; then fail "ignored a failed download"; fi
+cmp -s "$tmp/before" "$tmp/r/elements/dakota.bst" || fail "a failed download changed dakota.bst"
 
 echo ok

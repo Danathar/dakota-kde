@@ -126,6 +126,30 @@ useradd = commands[1][0]
 check(f"the account is made: {useradd}", useradd[0] == "useradd" and useradd[-2:] == ["--", "ada-l_1"]
       and {"--create-home", "--groups=wheel", "--comment=Ada Lovelace", "--password=$6$salt$hash"} <= set(useradd))
 
+
+def error_of(call, *arguments):
+    try:
+        call(*arguments)
+    except RuntimeError as error:
+        return str(error)
+    return None
+
+
+# Without an account nobody can log in to the installed system, so a command
+# that fails must stop the install. The error goes to the journal, which must
+# not get the password or its hash.
+check("a command gets its input and returns its output", account.run(["cat"], "text\n") == "text\n")
+failing = ["sh", "-c", "cat >&2; exit 1", "sh", "--password=$6$salt$hash"]
+check("a failed command is an error that names the program and the reason",
+      error_of(account.run, failing, "no space left\n") == "sh: no space left")
+check("a failed command that says nothing is an error too",
+      error_of(account.run, ["false", "--password=$6$salt$hash"]) == "false: failed")
+for output in ("", "$1$salt$hash\n"):
+    commands = []
+    with mock.patch.object(account, "run", lambda command, text="": commands.append(command[0]) or output):
+        check(f"no account with the password hash {output!r}",
+              error_of(account.create, good) == "openssl: no password hash" and commands == ["openssl"])
+
 # -- the daemon ----------------------------------------------------------
 done = []
 
@@ -193,6 +217,10 @@ check(f"the account is made before the session moves: {done}",
       done == [("install", "sda"), ("account", Account("Ada", "ada-l_1", "secret")), ("move", "esp", "root")])
 check("the password is forgotten", installer._account is None)
 installer.SetAccount("Ada", "ada-l_1", "secret")
+done.clear()
+with mock.patch.object(account, "create", mock.Mock(side_effect=RuntimeError("useradd: failed"))):
+    check("the session does not move without an account",
+          error_of(installer._move, "esp", "root") == "useradd: failed" and not done)
 installer._failed(RuntimeError(), True)
 check("a failed install forgets the password", installer._account is None and done[-1] == ("failed", True))
 installer._state = "installing"
