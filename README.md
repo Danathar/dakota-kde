@@ -75,11 +75,13 @@ Starting the computer itself from ZFS is not supported.
 Most of the image is Dakota's and downloads from Dakota's public cache, so only
 this project's own elements and the image assembly are built here. The image is
 rebuilt every day from the Dakota commit pinned in
-[`elements/dakota.bst`](elements/dakota.bst). KDE Plasma is pinned the same way
-in [`elements/kde.bst`](elements/kde.bst). Weekly workflows propose moving each
-pin in a pull request, and newer versions, including security fixes, arrive
-only when it is merged. See the [reference](docs/reference.md) for
-building on your own computer and for the workflows.
+[`elements/dakota.bst`](elements/dakota.bst). The KDE build is pinned the same
+way in [`elements/kde.bst`](elements/kde.bst), and Plasma itself is pinned to
+[a KDE release](docs/reference.md#where-plasma-comes-from). Weekly workflows
+propose moving each pin in a pull request, and newer versions, including
+security fixes, arrive only when it is merged. See the
+[reference](docs/reference.md) for building on your own computer and for the
+workflows.
 
 ## Project status
 
@@ -92,9 +94,9 @@ building on your own computer and for the workflows.
   checked with `bootc container lint`, installed to a virtual disk and booted in
   QEMU ([`scripts/boot-test.py`](scripts/boot-test.py)). The boot must reach the
   display manager, show a greeter and get a network. The login screen must be
-  SDDM, GNOME Shell must be absent, the Dolphin file manager must run, and a
-  Plasma session must keep running with the administrator password prompt in
-  it. A new user must get this image's theme, panel and start menu favourites.
+  SDDM, GNOME Shell must be absent, the Dolphin file manager must run, Plasma
+  must be a released version and not a development one, and a Plasma session must
+  keep running with the administrator password prompt in it. A new user must get this image's theme, panel and start menu favourites.
   Kate, KSystemLog, fish and the Plasma browser integration must be there,
   without its module for Flathub browsers, browsers must start the integration
   program without arguments,
@@ -145,7 +147,7 @@ Learn more: [Hive](https://github.com/hivecommons/hive) ·
   the template this repository was made from.
 - [Tromso](https://github.com/tuna-os/tromso), the source of the KDE Plasma
   build that this project uses.
-- [KDE](https://kde.org/), who make Plasma.
+- [KDE](https://kde.org/), who make Plasma. Its releases come from them.
 - [Aurora](https://getaurora.dev/), whose KDE setup this project follows. The
   settings and commands adapted from it are listed in
   [the notice](files/aurora-setup/usr/share/licenses/aurora-common/NOTICE).

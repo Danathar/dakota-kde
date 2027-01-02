@@ -5,12 +5,19 @@
 #
 # Keep this on a commit whose own image build succeeded. `just update-kde` (and
 # the weekly update-kde.yml workflow) moves it to the newest such commit.
+#
+# Tromso's own Plasma is a development snapshot, so the patch below swaps it for
+# a KDE release. `just update-plasma` (and the weekly update-plasma.yml) moves
+# that release. If Tromso changes its Plasma elements, the patch stops applying
+# and the build fails: redo it, or drop it once Tromso has a released Plasma.
 kind: junction
 
 sources:
 - kind: tar
   url: https://github.com/tuna-os/tromso/archive/b0496043f9bd4431367f4ea8a52973c21c08d395.tar.gz
   ref: 560901a513d1f7801e351ae8284d053182abfd8248e57a6d3a41a75b283e4592
+- kind: patch
+  path: patches/tromso/plasma-release.patch
 
 config:
   options:

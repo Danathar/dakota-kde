@@ -3,8 +3,7 @@
 # elements/kde.bst pins. plasma-workspace.target already starts its user
 # service, plasma-polkit-agent.service.
 #
-# The image's Plasma is a development snapshot that reports 6.6.80, so this is
-# the last 6.6 release. Check the version again when elements/kde.bst moves.
+# The same release as the rest of Plasma. `just update-plasma` moves them all.
 kind: cmake
 
 # Qt's build tools are in /usr/lib and have no rpath. Tromso's project.conf
@@ -14,8 +13,8 @@ environment:
 
 sources:
   - kind: tar
-    url: https://download.kde.org/stable/plasma/6.6.7/polkit-kde-agent-1-6.6.7.tar.xz
-    ref: 741eb8cff6f09f2193d08869af9643c3c84e0ddb5436f3f929fc6adf44862586
+    url: https://download.kde.org/stable/plasma/6.8.4/polkit-kde-agent-1-6.8.4.tar.xz
+    ref: c0a36d7864ce08d8e34f11c910c933afb1f0374e7add85dc6bf1852c1d9277a1
 
 build-depends:
   - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst

@@ -1,0 +1,66 @@
+name: Update Plasma
+
+# Weekly: move every part of KDE Plasma to KDE's newest release, and open a pull
+# request that merges itself once its image has built and booted. It works like
+# update-dakota.yml, which also explains BOT_TOKEN. It runs the day after
+# Update KDE, which moves the project that the patch in patches/tromso/ changes.
+
+on:
+  schedule:
+    - cron: '0 6 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write # start the build on the update branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Move the version
+        id: update
+        run: |
+          set -euo pipefail
+          out=$(scripts/update-plasma.sh)
+          echo "$out"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "summary=${out#update-plasma: }" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git switch -c auto/update-plasma
+          git commit -qam "chore: update the Plasma release (${SUMMARY})"
+          git push -f origin auto/update-plasma
+          body="Moves every part of KDE Plasma to the newest release on download.kde.org, with the checksums that KDE publishes. The commit message names the old and the new version."
+          gh pr view auto/update-plasma --json state -q .state 2>/dev/null | grep -q OPEN \
+            || gh pr create --head auto/update-plasma --title "chore: update the Plasma release" --body "$body" \
+            || {
+              echo "::error::Couldn't open the pull request. In Settings, Actions, General, tick \"Allow GitHub Actions to create and approve pull requests\" and save, or add a BOT_TOKEN secret. The update is on the auto/update-plasma branch."
+              exit 1
+            }
+          # A pull request opened with GITHUB_TOKEN starts no workflows, but a
+          # dispatch does. Its "Image gate" lands on the same commit, and the
+          # pull request merges itself once that image has built and booted.
+          gh workflow run build.yml --ref auto/update-plasma
+          gh pr merge auto/update-plasma --auto --squash

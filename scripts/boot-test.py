@@ -6,9 +6,10 @@ usage: boot-test.py DISK OUTDIR [--timeout SECONDS] [--update-to DIGEST] [--zfs]
 A check runs inside the guest and reports on the serial port. Every image must
 reach its display manager, show a greeter on the screen and get a network. An
 image that contains Plasma must also use SDDM, contain no GNOME Shell, have a
-file manager that runs, and keep a Plasma session of a test user running with
-the administrator password prompt in it. That session must have this image's KDE
-setup (docs/aurora.md). Screenshots and logs go to OUTDIR.
+file manager that runs, have a released Plasma and not a development version, and
+keep a Plasma session of a test user running with the administrator password
+prompt in it. That session must have this image's KDE setup (docs/aurora.md).
+Screenshots and logs go to OUTDIR.
 
 With --update-to, the disk holds an older image. It is booted once to run
 `bootc upgrade` and restart, which changes the disk, and then booted again for
@@ -43,7 +44,7 @@ spec.loader.exec_module(e2e)
 PREFIX = "boot-test:"
 
 GUEST = r'''#!/usr/bin/python3
-import json, os, subprocess, tempfile, time
+import json, os, re, subprocess, tempfile, time
 
 USER = "boottest"
 # Set only by boot-test.py --update-to and --zfs.
@@ -101,6 +102,14 @@ def setting(name, text):
     """Whether a settings file of the test user has the text. Plasma saves late."""
     path = os.path.expanduser("~" + USER) + "/.config/" + name
     return wait(60, lambda: text in out("cat", path))
+
+
+def plasma_version(program):
+    """Three numbers, such as 6.8.4. Empty if the program does not say."""
+    # As the user, like the file manager below.
+    text = out("su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/" + program + " --version", USER)
+    found = re.search(r"\b(\d+)\.(\d+)\.(\d+)\b", text)
+    return tuple(int(number) for number in found.groups()) if found else ()
 
 
 def check_setup():
@@ -248,6 +257,11 @@ def main():
         if not UPDATE_TO:
             results.append(check("file manager runs", ok(
                 "su", "-c", "QT_QPA_PLATFORM=offscreen /usr/bin/dolphin --version", USER)))
+            shell, window_manager = plasma_version("plasmashell"), plasma_version("kwin_wayland")
+            say("Plasma is %s, KWin is %s" % (shell, window_manager))
+            # KDE gives development versions, betas and candidates 80 or more.
+            results.append(check("Plasma is a released version", bool(shell) and shell[2] < 80))
+            results.append(check("Plasma and KWin are from one release", bool(shell) and shell == window_manager))
         os.makedirs("/etc/sddm.conf.d", exist_ok=True)
         with open("/etc/sddm.conf.d/zz-boot-test.conf", "w") as conf:
             conf.write("[Autologin]\nUser=" + USER + "\nSession=plasma.desktop\n")

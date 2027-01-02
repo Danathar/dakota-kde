@@ -1,14 +1,13 @@
 # The Oxygen theme. The image has no Qt 5, and the build sandbox no gzip for
 # compressed theme files.
 #
-# The image's Plasma is a development snapshot that reports 6.6.80, so this is
-# the last 6.6 release. Check the version again when elements/kde.bst moves.
+# The same release as the rest of Plasma. `just update-plasma` moves them all.
 kind: cmake
 
 sources:
   - kind: tar
-    url: https://download.kde.org/stable/plasma/6.6.7/oxygen-6.6.7.tar.xz
-    ref: 1f3ba357400b41f8477ac7ec56c68d92648c53a05c53977a41972a9f953363e5
+    url: https://download.kde.org/stable/plasma/6.8.4/oxygen-6.8.4.tar.xz
+    ref: 8648f1770dba40b48e03a3a5c6a3b18c14a981a62b67fd848bce5ea7342b463d
 
 # Qt is in /usr/lib, which the build sandbox does not search: without this
 # qtpaths cannot start and cmake fails.

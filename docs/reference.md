@@ -8,6 +8,7 @@ The details the [quick start](../README.md) leaves out.
 - [Building on your own computer](#building-on-your-own-computer)
 - [Updates](#updates)
 - [Keeping the cache working](#keeping-the-cache-working)
+- [Where Plasma comes from](#where-plasma-comes-from)
 - [The kernel and ZFS](#the-kernel-and-zfs)
 - [Workflows](#workflows)
 - [Troubleshooting](#troubleshooting)
@@ -37,7 +38,7 @@ with quotes, `$` or `: `.
 ```
 elements/
   dakota.bst              Bluefin, pinned to a Dakota commit with a green build
-  kde.bst                 KDE Plasma, pinned to a Tromso commit with a green build
+  kde.bst                 KDE, pinned to a Tromso commit with a green build
   custom/deps.bst         everything this image adds
   custom/desktop.bst      KDE Plasma with the SDDM login screen
   custom/aurora-setup.bst the Aurora-style settings (docs/aurora.md)
@@ -51,6 +52,7 @@ elements/
 files/custom/             files for the image (/usr, /etc)
 files/kde-config/         login screen and Plasma configuration
 files/aurora-setup/       the Aurora-style settings and commands
+patches/tromso/           puts a released Plasma in place of Tromso's
 iso/                      what makes the installer ISO a KDE one (docs/iso.md)
 ```
 
@@ -89,25 +91,26 @@ The first build downloads about 28 GB. `just` on its own lists every recipe.
 | --- | --- | --- |
 | The image rebuilds | every day, and on every push to `main` that can change the image or its boot check | nothing |
 | **Update Dakota** opens a pull request for the newest Bluefin, starts the build on it and turns on auto-merge | weekly | **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General), or a `BOT_TOKEN` secret. Also **Allow auto-merge** and a rule on `main` that requires `Image gate` (see below) |
-| **Update KDE** does the same for KDE Plasma: the newest [Tromso](https://github.com/tuna-os/tromso) commit whose own build passed | weekly, three days after Update Dakota | the same as Update Dakota |
+| **Update KDE** does the same for the KDE libraries and programs: the newest [Tromso](https://github.com/tuna-os/tromso) commit whose own build passed | weekly, three days after Update Dakota | the same as Update Dakota |
+| **Update Plasma** does the same for [Plasma itself](#where-plasma-comes-from): the newest release from KDE | weekly, the day after Update KDE | the same as Update Dakota |
 | Renovate opens pull requests for the build tools (bst-ci and the BuildStream container), the GitHub Actions, and the runner and zizmor versions in the workflows. A major action update comes in its own pull request | weekly | the [Renovate app](https://github.com/apps/renovate) |
 
 Each kind of update has one bot. The bots do not turn on
 auto-merge: somebody merges their pull requests. A pull request from **Update
-Dakota** or **Update KDE** whose image does not build or boot stays open with a
-failed `Image gate`.
+Dakota**, **Update KDE** or **Update Plasma** whose image does not build or boot
+stays open with a failed `Image gate`.
 
 Set up both **Allow auto-merge** (Settings → General) and the `Image gate`
-rule before the first **Update Dakota** or **Update KDE** run. Without the rule,
+rule before the first run of any of them. Without the rule,
 the pull request can merge at once, before its image has built or booted. With
 the rule but without **Allow auto-merge**, the run fails after it starts the
 build.
 
 `BOT_TOKEN` is a fine-grained token for this repository with **Actions**,
 **Contents** and **Pull requests** set to read and write. It is optional. With
-it, the other pull request checks also run on the Dakota and KDE pull requests.
+it, the other pull request checks also run on these pull requests.
 By hand: `just update-dakota`, `just update-kde` and `just update-bst-ci` (all
-need the `gh` tool).
+need the `gh` tool), and `just update-plasma`.
 
 > [!WARNING]
 > Don't run `bst source track dakota.bst`. It can pick a Dakota commit that
@@ -137,6 +140,30 @@ Dakota's build. These change them:
 Elements you add in `custom/deps.bst` never change Bluefin's keys. Changes
 to Bluefin itself belong in
 [projectbluefin/dakota](https://github.com/projectbluefin/dakota).
+
+## Where Plasma comes from
+
+The build instructions for KDE come from Tromso, pinned in
+[`elements/kde.bst`](../elements/kde.bst). Tromso builds Plasma itself from
+early 6.7 development code, which KDE does not support. So
+[`patches/tromso/plasma-release.patch`](../patches/tromso/plasma-release.patch)
+changes those instructions to use the release tarballs from
+[download.kde.org](https://download.kde.org/stable/plasma/). Every part of
+Plasma, including the four built in `elements/custom/`, is from the same release.
+The KDE Frameworks, Qt and the KDE programs stay as Tromso has them, except for
+a few libraries that the release needs in a newer version or with more features.
+
+`just update-plasma` moves all parts to the newest bug-fix release of the same
+series, or to the next series when there is no newer one. It uses the checksums
+that KDE publishes. **Update Plasma** does this every week, in a pull request
+that merges itself once `Image gate` passes. A new series can need changes to the
+patch by hand first. The boot check fails on a development version of Plasma.
+
+If Tromso changes its Plasma files, the patch no longer applies and the build of
+the **Update KDE** pull request fails. Make the patch again on the new commit. Once
+Tromso has a released Plasma of its own, remove the patch and its entry in
+`elements/kde.bst`. Then keep the four parts in `elements/custom/` on Tromso's
+version, and remove `update-plasma.yml`, its script and its test.
 
 ## The kernel and ZFS
 
@@ -170,7 +197,8 @@ under `/` is mounted under `/var/mnt`
 | `update-test.yml` | daily, pull requests that change the update test, by hand | install an older published image to a virtual disk, update it to `:latest`, restart and check it |
 | `update-kernel.yml` | weekly, by hand | pull request for the newest 7.3 kernel and OpenZFS 2.4 release, set to merge itself like the next one |
 | `update-dakota.yml` | weekly, by hand | pull request for the newest Bluefin, set to merge itself once `Image gate` passes, if `main` [requires it](#updates) |
-| `update-kde.yml` | weekly, by hand | the same for KDE Plasma |
+| `update-kde.yml` | weekly, by hand | the same for the KDE libraries and programs |
+| `update-plasma.yml` | weekly, by hand | the same for the newest [Plasma release](#where-plasma-comes-from) |
 
 `build.yml` only builds elements that no public cache has, spread over
 parallel jobs. It keeps each element it builds in GHCR as
@@ -197,13 +225,13 @@ then **Package settings → Change visibility → Public**.
 Your organization may limit what workflows can do. In **Settings → Actions
 → General → Workflow permissions**, select **Read and write permissions**.
 
-**Update Dakota or Update KDE fails with "Couldn't open the pull request".**
+**Update Dakota, Update KDE or Update Plasma fails with "Couldn't open the pull request".**
 Tick **Allow GitHub Actions to create and approve pull requests** in
 **Settings → Actions → General**, or add a `BOT_TOKEN` secret.
 
 **CI builds for hours, or `just check-cache` lists hundreds of elements.**
-A first build of KDE Plasma, or one after its pin in `elements/kde.bst`
-moves, can take this long and is normal. If Dakota's own elements are listed,
+A first build of KDE Plasma, or one after its pin in `elements/kde.bst` or its
+release moves, can take this long and is normal. If Dakota's own elements are listed,
 something changed Bluefin's cache keys. See
 [Keeping the cache working](#keeping-the-cache-working).
 

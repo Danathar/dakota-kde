@@ -199,6 +199,12 @@ update-dakota:
 update-kde:
     scripts/update-kde.sh
 
+# Changes the tarballs in patches/tromso/ and elements/custom/.
+# Move every part of Plasma to KDE's newest release
+[group('dev')]
+update-plasma:
+    scripts/update-plasma.sh
+
 # Needs the gh CLI. Renovate does this weekly.
 # Move the tuna-os/bst-ci pins to bst-ci's newest main commit
 [group('dev')]

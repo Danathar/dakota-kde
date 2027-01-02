@@ -6,7 +6,8 @@ with KDE Plasma in place of GNOME.
 ## Layout
 
 - `elements/dakota.bst`: the junction, pinned to one Dakota commit.
-- `elements/kde.bst`: KDE Plasma, pinned to one Tromso commit.
+- `elements/kde.bst`: KDE, pinned to one Tromso commit.
+- `patches/tromso/`: puts KDE's released Plasma in place of Tromso's.
 - `elements/custom/`: what this image adds. `deps.bst` lists it.
 - `elements/oci/`: image assembly adapted from Dakota. Leave it alone unless
   the task is about it.
@@ -52,6 +53,8 @@ installer ISO or updating an installed system.
   repository.
 - Move `elements/kde.bst` with `just update-kde`: it picks a commit whose own
   build passed.
+- Move Plasma with `just update-plasma`. All its parts stay on one release, never
+  a development version.
 - Keep the BuildStream container pin the same in `Justfile` and in the
   `build.yml`, `build-iso.yml` and `pull-request.yml` workflows.
 - Keep the bst-ci commit the same in `Justfile` and the workflows.
