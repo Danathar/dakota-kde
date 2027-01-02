@@ -2,11 +2,12 @@
 # Rules that the workflow files must keep: build.yml's two lists of files that
 # can change the image agree, unmerged work from this repository has build
 # caches of its own, the boot check's disk has its space reserved, no
-# workflow that runs after build.yml acts on a fork's run, a failed or
-# cancelled build does not cancel a running ISO build, the ISO workflow's
-# uploads from its hidden folder find their files, every check that the rules
-# for main require is a job that runs on every pull request, and every job
-# that runs its own steps has a time limit.
+# workflow that runs after build.yml acts on a fork's run, a failed build is
+# not resumed after a newer one, a failed or cancelled build does not cancel a
+# running ISO build, the ISO workflow's uploads from its hidden folder find
+# their files, every check that the rules for main require is a job that runs
+# on every pull request, and every job that runs its own steps has a time
+# limit.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -97,6 +98,46 @@ for workflow in .github/workflows/*.yml; do
     grep -E '^    if: ' "$workflow" | grep -qF "&& $same_repo" \
         || fail "$workflow can act on a run from a fork"
 done
+
+# A failed build is resumed only while it is the newest run on its branch.
+# Resumed later, it would publish an older image over a newer one.
+python3 - .github/workflows/resume-build.yml > "$tmp/resume.sh" <<'PY' || fail "resume-build.yml has no step to test"
+import re
+import sys
+import textwrap
+
+text = open(sys.argv[1]).read()
+step = re.search(r"^        run: \|\n((?:          .*\n)+)", text, re.M)
+if step:
+    print(textwrap.dedent(step[1]), end="")
+else:
+    print(re.search(r"^        run: (.+)$", text, re.M)[1])
+PY
+mkdir "$tmp/bin"
+cat > "$tmp/bin/gh" <<'SH'
+#!/usr/bin/env bash
+if [ "$1" = api ]; then
+    [ -z "${API_FAILS:-}" ] || exit 1
+    while [ "$1" != --jq ]; do shift; done
+    jq -r "$2" "$RUNS"
+else
+    echo "$*" >> "$CALLS"
+fi
+SH
+chmod +x "$tmp/bin/gh"
+resumed() { # the runs on the branch, newest first, as id:repository
+    : > "$tmp/calls"
+    printf '%s\n' "$@" | jq -Rn '{workflow_runs: [inputs | select(. != "") | split(":")
+        | {id: (.[0] | tonumber), head_repository: {full_name: .[1]}}]}' > "$tmp/runs.json"
+    PATH="$tmp/bin:$PATH" RUNS=$tmp/runs.json CALLS=$tmp/calls RUN_ID=7 WORKFLOW_ID=1 \
+        BRANCH=main GITHUB_REPOSITORY=owner/image bash "$tmp/resume.sh" > /dev/null
+    grep -qx 'run rerun 7 --failed --repo owner/image' "$tmp/calls"
+}
+resumed 7:owner/image 6:owner/image || fail "the newest failed build is not resumed"
+resumed 8:someone/image 7:owner/image || fail "a fork's run stops a failed build from being resumed"
+! resumed 8:owner/image 7:owner/image || fail "an older failed build is resumed after a newer one"
+! resumed || fail "a failed build is resumed when no run is found"
+! API_FAILS=1 resumed 7:owner/image || fail "a failed build is resumed when the runs cannot be read"
 
 # A failed or cancelled build must not cancel a running ISO build.
 grep -qF "(github.event.workflow_run.conclusion || 'success') == 'success' && 'build' || github.run_id" .github/workflows/build-iso.yml \
