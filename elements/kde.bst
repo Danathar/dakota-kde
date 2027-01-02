@@ -10,6 +10,8 @@
 # a KDE release. `just update-plasma` (and the weekly update-plasma.yml) moves
 # that release. If Tromso changes its Plasma elements, the patch stops applying
 # and the build fails: redo it, or drop it once Tromso has a released Plasma.
+# The second patch applies only after the first: dropping the first means redoing
+# the second (docs/reference.md, "Where Plasma comes from").
 kind: junction
 
 sources:

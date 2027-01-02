@@ -1,7 +1,7 @@
 name: Update KDE
 
-# Weekly: move elements/kde.bst to the newest commit of tuna-os/tromso (KDE
-# Plasma) whose own image build passed, and open a pull request. It works like
+# Weekly: move elements/kde.bst to the newest commit of tuna-os/tromso (the KDE
+# build) whose own image build passed, and open a pull request. It works like
 # update-dakota.yml, which also explains BOT_TOKEN. Dakota and Tromso are built
 # on the same base projects, so moving one can break the other: this runs three
 # days after Update Dakota, on whatever Dakota commit main has by then, and
@@ -54,11 +54,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git switch -c auto/update-kde
-          git commit -qam "chore: update KDE Plasma (${SUMMARY})"
+          git commit -qam "chore: update the KDE build (${SUMMARY})"
           git push -f origin auto/update-kde
           body="Moves elements/kde.bst to the newest tuna-os/tromso commit whose own scheduled build succeeded. The commit message names the old and the new commit. The build on this branch tests it with the Dakota commit that main pins."
           gh pr view auto/update-kde --json state -q .state 2>/dev/null | grep -q OPEN \
-            || gh pr create --head auto/update-kde --title "chore: update KDE Plasma" --body "$body" \
+            || gh pr create --head auto/update-kde --title "chore: update the KDE build" --body "$body" \
             || {
               echo "::error::Couldn't open the pull request. In Settings, Actions, General, tick \"Allow GitHub Actions to create and approve pull requests\" and save, or add a BOT_TOKEN secret. The update is on the auto/update-kde branch."
               exit 1

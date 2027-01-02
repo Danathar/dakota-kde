@@ -15,6 +15,7 @@ account settings.
 | Update the kernel and ZFS | Wednesdays 06:00 |
 | agent-audit | Mondays 07:00 |
 | Update KDE | Thursdays 06:00 |
+| Update Plasma | Fridays 06:00 |
 
 ## When something fails
 
@@ -40,7 +41,8 @@ has failed. Runs for pull requests from forks are not retried.
   published, run `sudo systemctl enable --now uupd.timer` on the computer.
   If a Dakota update caused it, also disable **Update Dakota** in the Actions
   tab until Dakota has a fix. Its pull requests merge themselves once
-  `Image gate` passes. The same goes for a KDE update and **Update KDE**.
+  `Image gate` passes. The same goes for a KDE update and **Update KDE**. For a
+  bad Plasma release, disable **Update Plasma** until KDE has a fixed one.
 - **Update an installed system fails.** Computers that follow the image may
   not get updates, or may not start after one. Read the `boot-test:` lines in
   the log: they name the check that failed. If the log says that `:latest`
@@ -52,8 +54,8 @@ has failed. Runs for pull requests from forks are not retried.
   published. Check that **Build the image** has succeeded.
 - **An update pull request stays open.** Its `Image gate` failed or is still
   running. Open that check. After a failure, the next weekly run of **Update
-  Dakota** or **Update KDE** tries again on the same pull request, with the
-  newest commit and what `main` has by then.
+  Dakota**, **Update KDE** or **Update Plasma** tries again on the same pull
+  request, with the newest commit or release and what `main` has by then.
 - **A pull request waits on a required check.** Compare the required check
   names in the rules for `main` (**Settings → Rules**) with the names in the
   pull request's **Checks** tab. For a missing name, search

@@ -168,9 +168,14 @@ that merges itself once `Image gate` passes. A new series can need changes to th
 patch by hand first. The boot check fails on a development version of Plasma.
 
 If Tromso changes its Plasma files, the patch no longer applies and the build of
-the **Update KDE** pull request fails. Make the patch again on the new commit. Once
-Tromso has a released Plasma of its own, remove the patch and its entry in
-`elements/kde.bst`. Then keep the four parts in `elements/custom/` on Tromso's
+the **Update KDE** pull request fails. Either of the two patches can stop
+applying, for example when Tromso changes a Frameworks file that
+`runtime-depends.patch` also changes. Make that patch again on the new commit.
+
+Once Tromso has a released Plasma of its own, remove `plasma-release.patch` and
+its entry in `elements/kde.bst`. `runtime-depends.patch` applies only after it,
+so redo the second patch too: its changes to `prison.bst` and `plasma-nm.bst` do
+not apply to Tromso's own files. Drop an entry that Tromso declares by then. Then keep the four parts in `elements/custom/` on Tromso's
 version, and remove `update-plasma.yml`, its script and its test.
 
 ## The kernel and ZFS

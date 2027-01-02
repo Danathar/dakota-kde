@@ -7,7 +7,8 @@ parser, newer versions of two libraries, and some dependencies. It drops the
 Tromso patches that the release already contains or no longer needs.
 
 `just update-plasma` moves the version and the checksums. Drop this patch, and
-its entry in elements/kde.bst, when Tromso builds a released Plasma.
+its entry in elements/kde.bst, when Tromso builds a released Plasma. Then redo
+runtime-depends.patch, which does not apply without this patch.
 
 diff --git a/elements/kde/frameworks/prison.bst b/elements/kde/frameworks/prison.bst
 index 5257e0f..f6c6334 100644
