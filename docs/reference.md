@@ -157,8 +157,9 @@ a few libraries that the release needs in a newer version or with more features.
 [`patches/tromso/runtime-depends.patch`](../patches/tromso/runtime-depends.patch)
 applies after it. Tromso lists many of the libraries that a KDE library links
 against only as build dependencies, which BuildStream does not pass on. So
-whatever used that library failed to link, as KWin did with KRunner. The patch
-lists them as runtime dependencies too. A link error that says a `.so` is
+whatever used that library failed to link, as KWin did with KRunner and
+plasma-workspace with Baloo. The patch lists them as runtime dependencies too,
+outside libraries such as LMDB included. A link error that says a `.so` is
 `needed by` another and `not found` means one more is missing.
 
 `just update-plasma` moves all parts to the newest bug-fix release of the same
@@ -176,7 +177,9 @@ Once Tromso has a released Plasma of its own, remove `plasma-release.patch` and
 its entry in `elements/kde.bst`. `runtime-depends.patch` applies only after it,
 so redo the second patch too: its changes to `prison.bst` and `plasma-nm.bst` do
 not apply to Tromso's own files. Drop an entry that Tromso declares by then. Then keep the four parts in `elements/custom/` on Tromso's
-version, and remove `update-plasma.yml`, its script and its test.
+version. Last, remove `update-plasma.yml`, `scripts/update-plasma.sh` and
+`tests/update-plasma.test.sh`, with the test's line in
+`.github/workflows/e2e.yml` and the `update-plasma` recipe in the `Justfile`.
 
 ## The kernel and ZFS
 
