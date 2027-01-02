@@ -28,7 +28,8 @@ account settings.
 
 **Build the image** retries by itself: **Resume a build** re-runs its failed
 jobs up to twice, so a run has up to three attempts. Act once the third attempt
-has failed. Runs for pull requests from forks are not retried.
+has failed. Runs for pull requests from forks are not retried, and neither is a
+run that failed when a newer one had already started on the same branch.
 
 ## Specific cases
 

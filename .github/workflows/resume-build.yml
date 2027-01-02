@@ -3,7 +3,8 @@ name: Resume a build
 # The first build of a big change (all of KDE, for example) can need more time
 # than one run has. Each run saves what it built, so running the failed jobs
 # again continues from there. This does that by itself, twice at most, so that
-# nobody has to press "Re-run failed jobs". It checks out no code.
+# nobody has to press "Re-run failed jobs". A run is left alone once a newer
+# one has started on its branch. It checks out no code.
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
@@ -23,4 +24,23 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-        run: gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        # When a newer run has started on the branch, this one is out of date.
+        # Resumed on main, it would publish its older image over the newer one.
+        # A fork's branch can have the same name, so leave out its runs. If
+        # the newest run cannot be found, fail and resume nothing.
+        run: |
+          set -euo pipefail
+          newest=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$BRANCH" -F per_page=100 \
+            --jq '[.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY)][0].id // empty')
+          if [ -z "$newest" ]; then
+            echo "::error::Not resumed: found no run of this repository on ${BRANCH}."
+            exit 1
+          fi
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "::notice::Not resumed: run ${newest} on ${BRANCH} is newer."
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
