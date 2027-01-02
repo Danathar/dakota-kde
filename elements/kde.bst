@@ -18,6 +18,9 @@ sources:
   ref: 560901a513d1f7801e351ae8284d053182abfd8248e57a6d3a41a75b283e4592
 - kind: patch
   path: patches/tromso/plasma-release.patch
+# Tromso builds some libraries without declaring what they link against.
+- kind: patch
+  path: patches/tromso/runtime-depends.patch
 
 config:
   options:

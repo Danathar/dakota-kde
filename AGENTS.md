@@ -7,7 +7,8 @@ with KDE Plasma in place of GNOME.
 
 - `elements/dakota.bst`: the junction, pinned to one Dakota commit.
 - `elements/kde.bst`: KDE, pinned to one Tromso commit.
-- `patches/tromso/`: puts KDE's released Plasma in place of Tromso's.
+- `patches/tromso/`: puts KDE's released Plasma in place of Tromso's, and
+  declares library dependencies that Tromso leaves out.
 - `elements/custom/`: what this image adds. `deps.bst` lists it.
 - `elements/oci/`: image assembly adapted from Dakota. Leave it alone unless
   the task is about it.

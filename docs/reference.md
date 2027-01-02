@@ -52,7 +52,8 @@ elements/
 files/custom/             files for the image (/usr, /etc)
 files/kde-config/         login screen and Plasma configuration
 files/aurora-setup/       the Aurora-style settings and commands
-patches/tromso/           puts a released Plasma in place of Tromso's
+patches/tromso/           puts a released Plasma in place of Tromso's, and adds
+                          library dependencies that Tromso leaves out
 iso/                      what makes the installer ISO a KDE one (docs/iso.md)
 ```
 
@@ -152,6 +153,13 @@ changes those instructions to use the release tarballs from
 Plasma, including the four built in `elements/custom/`, is from the same release.
 The KDE Frameworks, Qt and the KDE programs stay as Tromso has them, except for
 a few libraries that the release needs in a newer version or with more features.
+
+[`patches/tromso/runtime-depends.patch`](../patches/tromso/runtime-depends.patch)
+applies after it. Tromso lists many of the libraries that a KDE library links
+against only as build dependencies, which BuildStream does not pass on. So
+whatever used that library failed to link, as KWin did with KRunner. The patch
+lists them as runtime dependencies too. A link error that says a `.so` is
+`needed by` another and `not found` means one more is missing.
 
 `just update-plasma` moves all parts to the newest bug-fix release of the same
 series, or to the next series when there is no newer one. It uses the checksums

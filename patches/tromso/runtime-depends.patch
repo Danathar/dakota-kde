@@ -1,0 +1,416 @@
+Declare the libraries that KDE's libraries link against as runtime dependencies
+
+Tromso lists most of them only as build dependencies. BuildStream does not pass
+those on, so an element that uses such a library is built without the libraries
+it links against in turn, and its own link fails. KWin 6.8 fails this way: it
+uses KRunner, which needs KItemModels.
+
+Applies after plasma-release.patch. Drop an entry once Tromso declares it.
+
+diff --git a/elements/kde/frameworks/baloo.bst b/elements/kde/frameworks/baloo.bst
+index 5fbb0b8..df42a80 100644
+--- a/elements/kde/frameworks/baloo.bst
++++ b/elements/kde/frameworks/baloo.bst
+@@ -42,6 +42,7 @@ depends:
+ - kde-buildstream.bst:qt/qtdeclarative.bst
+ - kde-buildstream.bst:qt/qtshadertools.bst
+ - kde/frameworks/kio.bst
++- kde/frameworks/kfilemetadata.bst
+ 
+ variables:
+   cmake-local: -DBUILD_TESTING=OFF -DBUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=ON
+diff --git a/elements/kde/frameworks/kcmutils.bst b/elements/kde/frameworks/kcmutils.bst
+index 18f7619..2b386bf 100644
+--- a/elements/kde/frameworks/kcmutils.bst
++++ b/elements/kde/frameworks/kcmutils.bst
+@@ -1,6 +1,15 @@
+ kind: cmake
+ description: kcmutils
+ 
++depends:
++- kde/frameworks/kconfig.bst
++- kde/frameworks/kconfigwidgets.bst
++- kde/frameworks/kcoreaddons.bst
++- kde/frameworks/kguiaddons.bst
++- kde/frameworks/kitemviews.bst
++- kde/frameworks/kwidgetsaddons.bst
++- kde/frameworks/kxmlgui.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kcolorscheme.bst b/elements/kde/frameworks/kcolorscheme.bst
+index d16e243..baf49ea 100644
+--- a/elements/kde/frameworks/kcolorscheme.bst
++++ b/elements/kde/frameworks/kcolorscheme.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: kcolorscheme
+ 
++depends:
++- kde/frameworks/kguiaddons.bst
++- kde/frameworks/ki18n.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kcompletion.bst b/elements/kde/frameworks/kcompletion.bst
+index c8d22e0..9528402 100644
+--- a/elements/kde/frameworks/kcompletion.bst
++++ b/elements/kde/frameworks/kcompletion.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kcompletion
+ 
++depends:
++- kde/frameworks/kcodecs.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kconfigwidgets.bst b/elements/kde/frameworks/kconfigwidgets.bst
+index 3b78e94..32204e4 100644
+--- a/elements/kde/frameworks/kconfigwidgets.bst
++++ b/elements/kde/frameworks/kconfigwidgets.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: kconfigwidgets
+ 
++depends:
++- kde/frameworks/kcodecs.bst
++- kde/frameworks/kcolorscheme.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kdeclarative.bst b/elements/kde/frameworks/kdeclarative.bst
+index 5bfd467..8b76296 100644
+--- a/elements/kde/frameworks/kdeclarative.bst
++++ b/elements/kde/frameworks/kdeclarative.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: kdeclarative
+ 
++depends:
++- kde/frameworks/kglobalaccel.bst
++- kde/frameworks/kguiaddons.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kdoctools.bst b/elements/kde/frameworks/kdoctools.bst
+index 7f84cc7..a549d01 100644
+--- a/elements/kde/frameworks/kdoctools.bst
++++ b/elements/kde/frameworks/kdoctools.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kdoctools
+ 
++depends:
++- kde/frameworks/karchive.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kiconthemes.bst b/elements/kde/frameworks/kiconthemes.bst
+index 7f6c7e9..c12796b 100644
+--- a/elements/kde/frameworks/kiconthemes.bst
++++ b/elements/kde/frameworks/kiconthemes.bst
+@@ -1,6 +1,13 @@
+ kind: cmake
+ description: kiconthemes
+ 
++depends:
++- kde/frameworks/breeze-icons.bst
++- kde/frameworks/karchive.bst
++- kde/frameworks/ki18n.bst
++- kde/frameworks/kwidgetsaddons.bst
++- kde/frameworks/kcolorscheme.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kjobwidgets.bst b/elements/kde/frameworks/kjobwidgets.bst
+index 2302934..4c774e2 100644
+--- a/elements/kde/frameworks/kjobwidgets.bst
++++ b/elements/kde/frameworks/kjobwidgets.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kjobwidgets
+ 
++depends:
++- kde/frameworks/knotifications.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/knewstuff.bst b/elements/kde/frameworks/knewstuff.bst
+index 3fd3274..5561a6b 100644
+--- a/elements/kde/frameworks/knewstuff.bst
++++ b/elements/kde/frameworks/knewstuff.bst
+@@ -35,6 +35,8 @@ build-depends:
+ 
+ depends:
+ - kde/frameworks/attica.bst
++- kde/frameworks/karchive.bst
++- kde/frameworks/kwidgetsaddons.bst
+ 
+ variables:
+   cmake-local: -DBUILD_TESTING=OFF -DBUILD_PYTHON_BINDINGS=OFF
+diff --git a/elements/kde/frameworks/knotifications.bst b/elements/kde/frameworks/knotifications.bst
+index 6f0d3bb..d7784d7 100644
+--- a/elements/kde/frameworks/knotifications.bst
++++ b/elements/kde/frameworks/knotifications.bst
+@@ -3,6 +3,7 @@ description: knotifications
+ 
+ depends:
+ - kde/libs/libcanberra.bst
++- kde/frameworks/kconfig.bst
+ 
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+diff --git a/elements/kde/frameworks/kpackage.bst b/elements/kde/frameworks/kpackage.bst
+index d351d95..5580cad 100644
+--- a/elements/kde/frameworks/kpackage.bst
++++ b/elements/kde/frameworks/kpackage.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kpackage
+ 
++depends:
++- kde/frameworks/karchive.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/krunner.bst b/elements/kde/frameworks/krunner.bst
+index 5827491..f7661f5 100644
+--- a/elements/kde/frameworks/krunner.bst
++++ b/elements/kde/frameworks/krunner.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: krunner
+ 
++depends:
++- kde/frameworks/kitemmodels.bst
++- kde/frameworks/kwindowsystem.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/ksvg.bst b/elements/kde/frameworks/ksvg.bst
+index 5abfb14..3069d63 100644
+--- a/elements/kde/frameworks/ksvg.bst
++++ b/elements/kde/frameworks/ksvg.bst
+@@ -1,6 +1,11 @@
+ kind: cmake
+ description: ksvg
+ 
++depends:
++- kde-buildstream.bst:qt/qtsvg.bst
++- kde/frameworks/karchive.bst
++- kde/frameworks/kguiaddons.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/ktexteditor.bst b/elements/kde/frameworks/ktexteditor.bst
+index 06f8f3b..8207185 100644
+--- a/elements/kde/frameworks/ktexteditor.bst
++++ b/elements/kde/frameworks/ktexteditor.bst
+@@ -1,6 +1,11 @@
+ kind: cmake
+ description: ktexteditor
+ 
++depends:
++- kde/frameworks/sonnet.bst
++- kde/frameworks/syntax-highlighting.bst
++- kde/qt6/qt6-qtspeech.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/ktextwidgets.bst b/elements/kde/frameworks/ktextwidgets.bst
+index cf0fa24..4fd187b 100644
+--- a/elements/kde/frameworks/ktextwidgets.bst
++++ b/elements/kde/frameworks/ktextwidgets.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: ktextwidgets
+ 
++depends:
++- kde/frameworks/sonnet.bst
++- kde/qt6/qt6-qtspeech.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kwallet.bst b/elements/kde/frameworks/kwallet.bst
+index 3063893..89ac925 100644
+--- a/elements/kde/frameworks/kwallet.bst
++++ b/elements/kde/frameworks/kwallet.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kwallet
+ 
++depends:
++- kde/frameworks/knotifications.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/frameworks/kxmlgui.bst b/elements/kde/frameworks/kxmlgui.bst
+index 9347823..8902881 100644
+--- a/elements/kde/frameworks/kxmlgui.bst
++++ b/elements/kde/frameworks/kxmlgui.bst
+@@ -3,6 +3,7 @@ description: kxmlgui
+ 
+ depends:
+ - kde/frameworks/kiconthemes.bst
++- kde/frameworks/kglobalaccel.bst
+ 
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+diff --git a/elements/kde/frameworks/prison.bst b/elements/kde/frameworks/prison.bst
+index f6c6334..120113c 100644
+--- a/elements/kde/frameworks/prison.bst
++++ b/elements/kde/frameworks/prison.bst
+@@ -4,6 +4,7 @@ description: prison
+ depends:
+ - kde-buildstream.bst:components/zxing.bst
+ - kde-buildstream.bst:qt/qtmultimedia.bst
++- kde/libs/qrencode.bst
+ 
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+diff --git a/elements/kde/libs/kirigami-addons.bst b/elements/kde/libs/kirigami-addons.bst
+index 76a399f..2bce024 100644
+--- a/elements/kde/libs/kirigami-addons.bst
++++ b/elements/kde/libs/kirigami-addons.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kirigami-addons
+ 
++depends:
++- kde/frameworks/kiconthemes.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/plasma/knighttime.bst b/elements/kde/plasma/knighttime.bst
+index d8fea78..bf03f66 100644
+--- a/elements/kde/plasma/knighttime.bst
++++ b/elements/kde/plasma/knighttime.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: knighttime
+ 
++depends:
++- kde/frameworks/kholidays.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/plasma/kscreenlocker.bst b/elements/kde/plasma/kscreenlocker.bst
+index 033fb23..6accb17 100644
+--- a/elements/kde/plasma/kscreenlocker.bst
++++ b/elements/kde/plasma/kscreenlocker.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: kscreenlocker
+ 
++depends:
++- kde/frameworks/kidletime.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/plasma/kwin.bst b/elements/kde/plasma/kwin.bst
+index 1f95f8b..702e61c 100644
+--- a/elements/kde/plasma/kwin.bst
++++ b/elements/kde/plasma/kwin.bst
+@@ -6,6 +6,9 @@ depends:
+ - freedesktop-sdk.bst:components/libinput.bst
+ - gnome-build-meta.bst:core-deps/libdisplay-info.bst
+ - freedesktop-sdk.bst:components/xorg-lib-xcvt.bst
++- kde/plasma/kdecoration.bst
++- kde/plasma/kglobalacceld.bst
++- kde/plasma/kwayland.bst
+ 
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+diff --git a/elements/kde/plasma/libksysguard.bst b/elements/kde/plasma/libksysguard.bst
+index 5c4e101..d3887ae 100644
+--- a/elements/kde/plasma/libksysguard.bst
++++ b/elements/kde/plasma/libksysguard.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: libksysguard
+ 
++depends:
++- kde/frameworks/kpackage.bst
++- kde/libs/lm-sensors.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/plasma/libplasma.bst b/elements/kde/plasma/libplasma.bst
+index 7b42310..1ef8776 100644
+--- a/elements/kde/plasma/libplasma.bst
++++ b/elements/kde/plasma/libplasma.bst
+@@ -58,6 +58,11 @@ depends:
+ - kde/frameworks/kitemviews.bst
+ - kde/frameworks/kjobwidgets.bst
+ - kde/frameworks/kauth.bst
++- kde/frameworks/kglobalaccel.bst
++- kde/frameworks/kguiaddons.bst
++- kde/frameworks/kio.bst
++- kde/frameworks/knotifications.bst
++- kde/plasma/plasma-activities.bst
+ 
+ variables:
+   cmake-local: >-
+diff --git a/elements/kde/plasma/plasma-nm.bst b/elements/kde/plasma/plasma-nm.bst
+index fae379a..d1ee556 100644
+--- a/elements/kde/plasma/plasma-nm.bst
++++ b/elements/kde/plasma/plasma-nm.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: plasma-nm
+ 
++depends:
++- kde/libs/qcoro.bst
++- kde/libs/qtkeychain-qt6.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/libs/kirigami-addons.bst
+diff --git a/elements/kde/plasma/plasma5support.bst b/elements/kde/plasma/plasma5support.bst
+index 9965264..67b4c92 100644
+--- a/elements/kde/plasma/plasma5support.bst
++++ b/elements/kde/plasma/plasma5support.bst
+@@ -1,6 +1,9 @@
+ kind: cmake
+ description: plasma5support
+ 
++depends:
++- kde/frameworks/kholidays.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
+diff --git a/elements/kde/plasma/powerdevil.bst b/elements/kde/plasma/powerdevil.bst
+index 503a779..fe2c965 100644
+--- a/elements/kde/plasma/powerdevil.bst
++++ b/elements/kde/plasma/powerdevil.bst
+@@ -1,6 +1,10 @@
+ kind: cmake
+ description: powerdevil
+ 
++depends:
++- kde/frameworks/kidletime.bst
++- kde/plasma/libkscreen.bst
++
+ build-depends:
+ - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
+ - kde/frameworks/extra-cmake-modules.bst
