@@ -196,7 +196,7 @@ jobs:
       # writes. Dakota upgrades podman the same way. Run it before the disk
       # cleanup, which deletes the /lib32 target and breaks the apt upgrade.
       - name: Upgrade podman
-        uses: projectbluefin/actions/bootc-build/setup-runner@d30de6681b419e9af68bd7d033198963f6d9c2d3 # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
+        uses: projectbluefin/actions/bootc-build/setup-runner@d30de6681b419e9af68bd7d033198963f6d9c2d3 # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Renovate moves it
         with:
           storage-backend: none
           update-podman: true
