@@ -85,6 +85,8 @@
   prose: unchecked: the update workflows' schedules, tokens and settings
 ## Keeping the cache working
   prose: unchecked: which changes move Bluefin's cache keys
+## Where Plasma comes from
+  prose: unchecked: the patch on Tromso and how it moves; update-plasma.test.sh reads the files, not this page
 ## The kernel and ZFS
   prose: unchecked: the pinned series, how it moves and how pools are imported; the tests read the files, not this page
 ## Workflows

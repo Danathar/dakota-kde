@@ -92,6 +92,7 @@ jobs:
           tests/aurora-setup.test.sh
           tests/update-dakota.test.sh
           tests/update-kde.test.sh
+          tests/update-plasma.test.sh
           tests/update-bst-ci.test.sh
           bash tests/check-cache.test.sh
           tests/just-bst-args.test.sh

@@ -1,13 +1,12 @@
 # The firewall page in System Settings. The base has firewalld and no ufw.
 #
-# The image's Plasma is a development snapshot that reports 6.6.80, so this is
-# the last 6.6 release. Check the version again when elements/kde.bst moves.
+# The same release as the rest of Plasma. `just update-plasma` moves them all.
 kind: cmake
 
 sources:
   - kind: tar
-    url: https://download.kde.org/stable/plasma/6.6.7/plasma-firewall-6.6.7.tar.xz
-    ref: ad934b70c57941d94ff4fc6d47419d600acf6870576a4c51cab53ae86f59fded
+    url: https://download.kde.org/stable/plasma/6.8.4/plasma-firewall-6.8.4.tar.xz
+    ref: cccb7a3746935f84c5c4c711677af8431c363805ae81d5f31abd11e9cb4d16b2
 
 # Qt is in /usr/lib, which the build sandbox does not search: without this
 # qtpaths cannot start and cmake fails.

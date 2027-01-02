@@ -417,6 +417,15 @@ SETUP = {
 }
 
 
+def versions(shell, window_manager):
+    """What Plasma and KWin print when they are asked for their version."""
+    ask = "su -c QT_QPA_PLATFORM=offscreen /usr/bin/%s --version boottest"
+    return {ask % "plasmashell": shell + "\n", ask % "kwin_wayland": window_manager + "\n"}
+
+
+VERSIONS = versions("plasmashell 6.8.4", "kwin 6.8.4")
+
+
 def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
           restarts=False, image=OLD, env=None, outputs=None, data=b"", setup=None):
     """Run the guest's check and return what it prints."""
@@ -424,7 +433,7 @@ def guest(files=(), broken=(), dm="sddm.service", seat="seat0", dies_after=None,
     ran.clear()
 
     def run(cmd, **_):
-        name, out = cmd[0], (outputs or {}).get(" ".join(cmd), "")
+        name, out = cmd[0], {**VERSIONS, **(outputs or {})}.get(" ".join(cmd), "")
         ran.append(" ".join(cmd))
         failed = name in broken or cmd[-1] in broken or " ".join(cmd) in broken
         if name == "pgrep":
@@ -479,6 +488,13 @@ expect("PASS", files={PLASMA})
 expect("FAIL", "login screen is SDDM", files={PLASMA}, dm="gdm.service")
 expect("FAIL", "GNOME Shell is not in the image", files={PLASMA, GNOME})
 expect("FAIL", "file manager runs", files={PLASMA}, broken={"su"})
+# 6.6.80 is a development version, 6.8.90 a beta.
+for version in ("6.6.80", "6.8.90"):
+    expect("FAIL", "Plasma is a released version", files={PLASMA},
+           outputs=versions("plasmashell " + version, "kwin " + version))
+for window_manager in ("kwin 6.8.3", ""):
+    expect("FAIL", "Plasma and KWin are from one release", files={PLASMA},
+           outputs=versions("plasmashell 6.8.4", window_manager))
 expect("FAIL", "administrator password prompt is running", files={PLASMA},
        broken={"polkit-kde-authentication-agent-1"})
 # The session starts once the greeter was seen, and is looked at again 30 s later.
